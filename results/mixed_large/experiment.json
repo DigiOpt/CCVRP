@@ -1,0 +1,8 @@
+{
+  "name": "mixed_large",
+  "objective": "mixed",
+  "plan": "large",
+  "methods": "sisr-cpp,alns-cpp,sisr,alns-f,brkga-f,de-f,vns-f",
+  "seeds": 5,
+  "shards": 10
+}
