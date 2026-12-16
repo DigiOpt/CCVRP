@@ -72,7 +72,7 @@ jobs:
         run: |
           NAME=${{ needs.plan.outputs.name }}
           python scripts/merge_runs.py merged/$NAME parts/shard-*
-          python scripts/check_results.py merged/$NAME $(grep -q '"objective": *"cvrp"' experiments/current.json && echo --cvrp) | tee merged/$NAME/check.log
+          python scripts/check_results.py merged/$NAME $(grep -q '"objective": *"cvrp"' experiments/current.json && echo --cvrp) $(grep -q '"objective": *"mixed"' experiments/current.json && echo --mixed) | tee merged/$NAME/check.log
           cp experiments/current.json merged/$NAME/experiment.json
           echo "commit ${{ github.sha }} (${{ github.ref_name }}), run ${{ github.run_id }}" > merged/$NAME/source.txt
       - name: commit to the branch ci-results
