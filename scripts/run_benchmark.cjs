@@ -27,7 +27,8 @@ if (process.argv[2] === '--worker') {
       const r = problemsOf(t.objective).find(p => p.key === t.key);
       if (!cache.has(t.key)) { cache.clear(); cache.set(t.key, t.objective === 'mixed' ? C.loadMixed(r, r.fleet) : C.load(r, { objective: t.objective })); }
       const I = cache.get(t.key), o = t.iters ? { iters: t.iters } : undefined;
-      const x = t.method === 'sisr-cpp' ? require('../engine/cpp.js').run(I, t.seconds, t.seed, o) : C.run(I, t.method, t.seconds, t.seed, o);   // sisr-cpp: cpp/sisr.cpp
+      const cpp = /^(sisr|alns)-cpp$/.exec(t.method);                    // sisr-cpp, alns-cpp: the programs of cpp/
+      const x = cpp ? require('../engine/cpp.js').run(I, t.seconds, t.seed, Object.assign({ program: cpp[1] }, o)) : C.run(I, t.method, t.seconds, t.seed, o);
       process.send({ t, ok: true, cost: x.cost, feasible: !x.violations.length, violation: x.violations[0] || '', routes: x.routes, startCost: x.startCost, startFeasible: x.startFeasible,
         startRepaired: x.startRepaired, iters: x.iters, planned: x.planned, seconds: x.seconds, wall: x.wall, timeToBest: x.hist[x.hist.length - 1][2] / 1000, sol: C.solText(I, x.sol) });
     } catch (e) { process.send({ t, ok: false, error: String(e && e.stack || e).split('\n').slice(0, 3).join(' | ') }); }
@@ -78,6 +79,8 @@ if (arg('shard')) {
 fs.mkdirSync(path.join(out, 'best'), { recursive: true });
 const csv = path.join(out, 'runs.csv'), cols = ['set', 'problem', 'n', 'depots', 'K', 'method', 'seed', 'budget_s', 'cost', 'target', 'gap_pct', 'optimal_proved', 'feasible', 'routes', 'start_cost', 'start_feasible', 'start_repaired', 'iterations', 'planned_iterations', 'search_s', 'time_to_best_s', 'wall_s', 'note'];
 fs.writeFileSync(csv, cols.join(',') + '\n');
+/* a file-sync or antivirus program may hold a result file for a moment (EBUSY, EPERM): try again before giving up */
+const patient = f => { for (let k = 0; ; k++) { try { return f(); } catch (e) { if (k >= 50 || !['EBUSY', 'EPERM', 'EACCES'].includes(e.code)) throw e; Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 200); } } };
 const best = new Map(); let next = 0, done = 0, alive = 0; const t0 = Date.now();
 console.log(tasks.length + ' runs, ' + jobs + ' workers, about ' + Math.round(tasks.reduce((a, t) => a + t.seconds, 0) / jobs / 60) + ' min of search time');
 for (let j = 0; j < Math.min(jobs, tasks.length); j++) {
@@ -86,10 +89,10 @@ for (let j = 0; j < Math.min(jobs, tasks.length); j++) {
   w.on('message', m => {
     const r = byKey.get(m.t.key), f = (x, d) => (x === null || x === undefined || !isFinite(x) ? '' : (+x).toFixed(d));
     const gap = m.ok && m.feasible && r.target !== null ? (m.cost / r.target - 1) * 100 : null;
-    fs.appendFileSync(csv, [r.set, m.t.key, r.n, r.depots, r.K, m.t.method, m.t.seed, m.t.seconds, m.ok ? f(m.cost, 4) : '', f(r.target, 4), f(gap, 4), r.optimal ? 1 : '', m.ok ? +m.feasible : '', m.ok ? m.routes : '',
+    patient(() => fs.appendFileSync(csv, [r.set, m.t.key, r.n, r.depots, r.K, m.t.method, m.t.seed, m.t.seconds, m.ok ? f(m.cost, 4) : '', f(r.target, 4), f(gap, 4), r.optimal ? 1 : '', m.ok ? +m.feasible : '', m.ok ? m.routes : '',
       m.ok ? f(m.startCost, 4) : '', m.ok ? +m.startFeasible : '', m.ok ? +m.startRepaired : '', m.ok ? m.iters : '', m.ok ? m.planned : '', m.ok ? f(m.seconds, 2) : '', m.ok ? f(m.timeToBest, 2) : '', m.ok ? f(m.wall, 2) : '',
-      '"' + (m.ok ? m.violation : m.error).replace(/"/g, "'") + '"'].join(',') + '\n');
-    if (m.ok && m.feasible && (!best.has(m.t.key) || m.cost < best.get(m.t.key))) { best.set(m.t.key, m.cost); fs.writeFileSync(path.join(out, 'best', m.t.key.replace('@', '__') + '.txt'), m.sol); }
+      '"' + (m.ok ? m.violation : m.error).replace(/"/g, "'") + '"'].join(',') + '\n'));
+    if (m.ok && m.feasible && (!best.has(m.t.key) || m.cost < best.get(m.t.key))) { best.set(m.t.key, m.cost); patient(() => fs.writeFileSync(path.join(out, 'best', m.t.key.replace('@', '__') + '.txt'), m.sol)); }
     if (++done % 25 === 0 || done === tasks.length) console.log(done + '/' + tasks.length + '  ' + Math.round((Date.now() - t0) / 1000) + ' s');
     give();
   });

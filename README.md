@@ -69,19 +69,23 @@ routes (`I.slowEval = true` switches back, for comparison). The random single mo
 
 ## C++
 
-`cpp/sisr.cpp` is a line-by-line port of the method `sisr` of the engine (same random generator and order of draws). It reads the
-engine's own view of a problem, written by `engine/cpp.js`, so it covers CCVRP, MDCCVRP and the mixed fleet without file parsers.
-With the same seed and number of iterations it returned the same solution value as the JavaScript engine in 16 of 16 trials
-(classic, multi-depot and mixed-fleet problems), 3 to 3.7 times faster per iteration.
+`cpp/sisr.cpp` and `cpp/alns.cpp` are ports of the methods `sisr` and `alns-f` of the engine (same random generator and order of
+draws; `alns-f` with its tuned parameters). They read the engine's own view of a problem, written by `engine/cpp.js`, so they cover
+CCVRP, MDCCVRP and the mixed fleet without file parsers. With the same seed and number of iterations each returned the same
+solution value as the JavaScript engine in 16 of 16 trials (classic, multi-depot and mixed-fleet problems), 3 to 4 times faster
+per iteration.
 
 ```
+mkdir -p cpp/build
 g++ -O2 -std=c++17 -o cpp/build/sisr cpp/sisr.cpp          # sisr.exe on Windows
-node engine/cpp.js CMT1 --seconds 5
-node scripts/run_benchmark.cjs --instances GWKC --methods sisr-cpp --seconds 20 --jobs 5 --out results/x
+g++ -O2 -std=c++17 -o cpp/build/alns cpp/alns.cpp
+node engine/cpp.js CMT1 --seconds 5 --program alns
+node scripts/run_benchmark.cjs --instances GWKC --methods sisr-cpp,alns-cpp --seconds 20 --jobs 5 --out results/x
 ```
 
-`results/cpp_sisr`: `sisr-cpp` and `sisr` with the same time budgets on the same machine, one seed (mean gap to the reference:
-GWKC 0.17 % against 0.41 %, L 1.48 % against 1.87 %).
+`results/cpp_sisr` and `results/cpp_alns`: the C++ and the JavaScript program with the same time budgets on the same machine, one
+seed. Mean gap to the reference, C++ against JavaScript: SISR 0.17 % against 0.41 % on GWKC and 1.48 % against 1.87 % on L;
+ALNS 0.08 % against 0.12 % on CMT and 0.66 % against 1.01 % on GWKC.
 
 ## Mixed fleet (vehicle types with their own capacity and speed)
 
