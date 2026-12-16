@@ -1,0 +1,19 @@
+17 instances, time limit 400 s, 3 processes, C++ pricer (ng 8), warm start from C:\Users\michele.cedolin\OneDrive - Al-Arabia Educational Enterprises Company\Desktop\CCVRP\results\mixed_small
+  A-n37-k5       n= 36  optimal    UB    1477.0000  LB    1477.0000  warm    1477.0000  nodes  577  252.5 s
+  A-n39-k5       n= 38  optimal    UB    1811.0000  LB    1811.0000  warm    1811.0000  nodes  269  84.2 s
+  A-n45-k6       n= 44  optimal    UB    2169.0000  LB    2169.0000  warm    2169.0000  nodes  141  44.3 s
+  A-n45-k7       n= 44  optimal    UB    2229.5000  LB    2229.5000  warm    2229.5000  nodes  349  80.9 s
+  A-n46-k7       n= 45  optimal    UB    1863.5000  LB    1863.5000  warm    1863.5000  nodes  919  200.9 s
+  B-n34-k5       n= 33  optimal    UB    1699.0000  LB    1699.0000  warm    1699.0000  nodes  597  152.4 s
+  B-n39-k5       n= 38  time limit UB    1374.0000  LB    1352.0952  warm    1374.0000  nodes 1096  400.1 s
+  B-n43-k6       n= 42  time limit UB    1575.0000  LB    1574.1222  warm    1575.0000  nodes 1881  400.0 s
+  B-n45-k5       n= 44  optimal    UB    1857.5000  LB    1857.5000  warm    1857.5000  nodes   19  63.0 s
+  B-n45-k6       n= 44  optimal    UB    1537.5000  LB    1537.5000  warm    1537.5000  nodes  263  131.1 s
+  E-n30-k3       n= 29  time limit UB    1526.5000  LB    1483.6667  warm    1526.5000  nodes  152  400.0 s
+  E-n33-k4       n= 32  optimal    UB    2012.0000  LB    2012.0000  warm    2012.0000  nodes    5  35.2 s
+  F-n45-k4       n= 44  time limit UB    1706.5000  LB    1677.3065  warm    1706.5000  nodes   18  400.0 s
+  P-n20-k2       n= 19  optimal    UB     771.5000  LB     771.5000  warm     771.5000  nodes   67  20.4 s
+  P-n22-k2       n= 21  optimal    UB     814.5000  LB     814.5000  warm     814.5000  nodes    5  7.5 s
+  P-n40-k5       n= 39  optimal    UB    1267.0000  LB    1267.0000  warm    1267.0000  nodes  211  113.0 s
+  P-n45-k5       n= 44  time limit UB    1603.0000  LB    1593.5857  warm    1603.0000  nodes  212  400.0 s
+catalogue updated: C:\Users\michele.cedolin\OneDrive - Al-Arabia Educational Enterprises Company\Desktop\CCVRP\data\mixed\instances_mixed.csv

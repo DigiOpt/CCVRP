@@ -110,3 +110,80 @@ API int ccvrp_price(int n, const double* c, const double* q, double cap, const d
   *out_best_rc = best_rc;
   return m;
 }
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Pricing over ng-routes (Baldacci, Mingozzi & Roberti 2011): a relaxation of the elementary pricing above.
+// Every customer j has a neighbourhood NG(j) (itself and its nearest customers).  A label remembers only the visited
+// customers that are in the neighbourhood of every customer visited since, M; the extension to j is forbidden if j is in M,
+// and M becomes (M and NG(j)) + j.  Routes may therefore repeat a customer outside such a neighbourhood, the number of states
+// is far smaller, and the smallest reduced cost is a lower bound on the elementary one, so the bounds of the branch-and-price
+// stay valid (weaker).  Integer solutions of the master problem cannot use a route with a repeated customer (its column has
+// a 2 in a row with right-hand side 1), so the optimum found is still the optimum of the problem.
+// Dominance: label a dominates b at the same node if rc_a <= rc_b, T_a <= T_b, load_a <= load_b and M_a is a subset of M_b.
+// ng: W words per node 0..n (ng[0] unused).  out_routes: max_cols blocks of maxlen+1 integers (length, customers).
+API int ccvrp_price_ng(int n, const double* c, const double* q, double cap, const double* pi, double sigma, const unsigned char* allowed,
+                       const uint64_t* banned, const uint64_t* ng, int max_cols, double seconds_left, int maxlen,
+                       int* out_routes, double* out_rc, double* out_best_rc) {
+  const int S = n + 1, W = n / 64 + 1;
+  const auto t0 = std::chrono::steady_clock::now();
+  std::vector<std::vector<int>> succ(S);
+  for (int i = 0; i < S; i++) for (int j = 1; j <= n; j++) if (j != i && allowed[i * S + j] && !((banned[j >> 6] >> (j & 63)) & 1) && q[j] <= cap + 1e-9) succ[i].push_back(j);
+  Labels L; L.W = W;
+  std::vector<std::vector<int>> kept(S), bucket(S);
+  std::vector<int> level, found, order, keep, depth; std::vector<char> touched(S, 0); std::vector<uint64_t> M2(W);
+  auto dominates = [&](int o, double rc2, double T2, double load2, const uint64_t* m2) {
+    return L.rc[o] <= rc2 + 1e-9 && L.T[o] <= T2 + 1e-9 && L.load[o] <= load2 + 1e-9 && subset(L.u(o), m2, W);
+  };
+  for (int j : succ[0]) {
+    std::fill(M2.begin(), M2.end(), 0); M2[j >> 6] |= 1ULL << (j & 63);
+    level.push_back(L.add(c[j] - pi[j], c[j], q[j], j, -1, M2.data()));
+  }
+  double best_rc = 0.0; int len = 1;
+  while (!level.empty() && len <= maxlen) {
+    for (int lab : level) {
+      const double r = L.rc[lab] - sigma;
+      if (r < -EPS) { found.push_back(lab); if (r < best_rc) best_rc = r; }
+      kept[L.node[lab]].push_back(lab);
+    }
+    if (len == maxlen) break;
+    order.clear();
+    for (size_t pos = 0; pos < level.size(); pos++) {
+      if (seconds_left >= 0 && pos % 500 == 0 && std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count() > seconds_left) return -1;
+      const int lab = level[pos], i = L.node[lab]; const double rc = L.rc[lab], T = L.T[lab], load = L.load[lab]; const double* ci = c + (size_t)i * S;
+      for (int j : succ[i]) {
+        const uint64_t bit = 1ULL << (j & 63);
+        if (L.U[(size_t)lab * W + (j >> 6)] & bit) continue;                 // j is remembered as visited
+        const double load2 = load + q[j]; if (load2 > cap + 1e-9) continue;
+        const double T2 = T + ci[j], rc2 = rc + T2 - pi[j];
+        const uint64_t* Ml = L.u(lab); const uint64_t* nj = ng + (size_t)j * W;
+        for (int w = 0; w < W; w++) M2[w] = Ml[w] & nj[w];
+        M2[j >> 6] |= bit;
+        bool dom = false;
+        for (int o : kept[j]) if (dominates(o, rc2, T2, load2, M2.data())) { dom = true; break; }
+        if (dom) continue;
+        std::vector<int>& b = bucket[j];
+        if (!touched[j]) { touched[j] = 1; order.push_back(j); }
+        keep.clear();
+        for (int o : b) {
+          if (dominates(o, rc2, T2, load2, M2.data())) { dom = true; break; }
+          if (!(rc2 <= L.rc[o] + 1e-9 && T2 <= L.T[o] + 1e-9 && load2 <= L.load[o] + 1e-9 && subset(M2.data(), L.u(o), W))) keep.push_back(o);
+        }
+        if (dom) continue;
+        keep.push_back(L.add(rc2, T2, load2, j, lab, M2.data()));
+        b.swap(keep);
+      }
+    }
+    level.clear();
+    for (int j : order) { level.insert(level.end(), bucket[j].begin(), bucket[j].end()); bucket[j].clear(); touched[j] = 0; }
+    len++;
+  }
+  std::stable_sort(found.begin(), found.end(), [&](int a, int b) { return L.rc[a] < L.rc[b]; });
+  const int m = std::min((int)found.size(), max_cols);
+  for (int k = 0; k < m; k++) {
+    int* out = out_routes + (size_t)k * (maxlen + 1); int ln = 0;
+    for (int cur = found[k]; cur >= 0; cur = L.parent[cur]) out[1 + ln++] = L.node[cur];
+    std::reverse(out + 1, out + 1 + ln); out[0] = ln; out_rc[k] = L.rc[found[k]] - sigma;
+  }
+  *out_best_rc = best_rc;
+  return m;
+}

@@ -9,7 +9,9 @@ from the start. The result is written to the columns reference, reference_status
 reference_source of the catalogue, and one line per run to results/mixed_exact/exact_runs.csv.
 A value is "optimal" only when the branch-and-price finished within the time limit.
 The pricing step, where nearly all the time goes, runs in C++ when cpp/pricer.cpp has been built (same results, see
-tests/pricer_cpp.py); --pricer python uses the Python pricer of the prototype.
+tests/pricer_cpp.py); --pricer python uses the Python pricer of the prototype.  With the C++ pricer the exact pricing is done over
+ng-routes with neighbourhoods of --ng customers (default 8; 0 = elementary routes as in the prototype): the branch-and-price stays
+exact (tests/pricer_ng.py) and needs far fewer labels.
 """
 import argparse, csv, importlib.util, os, sys, time
 from concurrent.futures import ProcessPoolExecutor
@@ -26,7 +28,7 @@ def bp_module():
 
 
 def solve(task):
-    row, time_limit, warm_dir, fast = task
+    row, time_limit, warm_dir, fast, ng = task
     bp = bp_module()
     from ccvrp.mixed import read_mixed_solution
     types = bp.parse_fleet(row["fleet"])
@@ -34,7 +36,7 @@ def solve(task):
     solver = bp.BranchAndPrice(inst, time_limit=time_limit, log=lambda *_: None)
     if fast:
         from ccvrp.fast_pricer import FastPricer
-        solver.pricer = FastPricer(inst)
+        solver.pricer = FastPricer(inst, ng=ng)
     warm = None
     if warm_dir:
         f = os.path.join(warm_dir, "best", row["instance"] + "__" + row["rule"] + ".txt")
@@ -64,12 +66,16 @@ def main():
     ap.add_argument("--jobs", type=int, default=4)
     ap.add_argument("--warm", help="benchmark run directory with heuristic solutions")
     ap.add_argument("--pricer", choices=["cpp", "python"], help="default: cpp if the library has been built")
+    ap.add_argument("--ng", type=int, default=8, help="size of the ng-route neighbourhoods of the C++ pricer (0: elementary pricing)")
+    ap.add_argument("--open", action="store_true", help="only instances whose reference is not proved optimal")
     ap.add_argument("--instances", help="comma-separated instance names (default: all up to --max-n)")
     a = ap.parse_args()
     rows = list(csv.DictReader(open(CAT, encoding="utf-8")))
     cols = list(rows[0].keys())
     names = set(a.instances.split(",")) if a.instances else None
     todo = [r for r in rows if (names is None and a.min_n <= int(r["n_customers"]) <= a.max_n) or (names and r["instance"] in names)]
+    if a.open:
+        todo = [r for r in todo if r["reference_status"] != "optimal"]
     warm = os.path.abspath(a.warm) if a.warm else None
     from ccvrp.fast_pricer import available
     if a.pricer == "cpp" and not available():
@@ -77,19 +83,19 @@ def main():
     fast = a.pricer != "python" and available()
     out_dir = os.path.join(ROOT, "results", "mixed_exact"); os.makedirs(out_dir, exist_ok=True)
     log = os.path.join(out_dir, "exact_runs.csv"); new = not os.path.exists(log)
-    print(f"{len(todo)} instances, time limit {a.time_limit:g} s, {a.jobs} processes, {'C++' if fast else 'Python'} pricer" + (f", warm start from {warm}" if warm else ""))
+    print(f"{len(todo)} instances, time limit {a.time_limit:g} s, {a.jobs} processes, {'C++' if fast else 'Python'} pricer{f' (ng {a.ng})' if fast and a.ng else ''}" + (f", warm start from {warm}" if warm else ""))
     with open(log, "a", newline="", encoding="utf-8") as fh, ProcessPoolExecutor(a.jobs) as pool:
         w = csv.writer(fh)
         if new:
             w.writerow(["instance", "rule", "n", "fleet", "time_limit_s", "warm_start", "pricer", "status", "upper_bound", "lower_bound", "root_bound", "nodes", "columns", "seconds"])
-        for res in pool.map(solve, [(r, a.time_limit, warm, fast) for r in todo]):
+        for res in pool.map(solve, [(r, a.time_limit, warm, fast, a.ng) for r in todo]):
             r = next(x for x in rows if x["instance"] == res["row"]["instance"] and x["rule"] == res["row"]["rule"])   # the row of this process
             fmt = lambda v: "" if v is None or v != v or abs(v) == float("inf") else f"{v:.4f}"
             if "error" in res:
                 print(f"  {r['instance']:<14} ERROR {res['error']}")
-                w.writerow([r["instance"], r["rule"], r["n_customers"], r["fleet"], a.time_limit, fmt(res["warm"]), "cpp" if fast else "python", "error", "", "", "", "", "", f"{res['seconds']:.1f}"])
+                w.writerow([r["instance"], r["rule"], r["n_customers"], r["fleet"], a.time_limit, fmt(res["warm"]), ("cpp-ng%d" % a.ng if a.ng else "cpp") if fast else "python", "error", "", "", "", "", "", f"{res['seconds']:.1f}"])
                 continue
-            w.writerow([r["instance"], r["rule"], r["n_customers"], r["fleet"], a.time_limit, fmt(res["warm"]), "cpp" if fast else "python", res["status"], fmt(res["ub"]), fmt(res["lb"]),
+            w.writerow([r["instance"], r["rule"], r["n_customers"], r["fleet"], a.time_limit, fmt(res["warm"]), ("cpp-ng%d" % a.ng if a.ng else "cpp") if fast else "python", res["status"], fmt(res["ub"]), fmt(res["lb"]),
                         fmt(res["root_lb"]), res["nodes"], res["columns"], f"{res['seconds']:.1f}"]); fh.flush()
             print(f"  {r['instance']:<14} n={r['n_customers']:>3}  {res['status']:<10} UB {fmt(res['ub']):>12}  LB {fmt(res['lb']):>12}  warm {fmt(res['warm']):>12}  "
                   f"nodes {res['nodes']:>4}  {res['seconds']:.1f} s")
@@ -98,7 +104,7 @@ def main():
             better = r["reference"] == "" or res["ub"] < float(r["reference"]) - 1e-6 or (res["status"] == "optimal" and r["reference_status"] != "optimal")
             if better:
                 r["reference"] = fmt(res["ub"]); r["reference_status"] = "optimal" if res["status"] == "optimal" else "best_known"
-                r["reference_source"] = "branch-and-price (src/ccvrp_mixed_fleet_bp.py" + (", C++ pricer" if fast else "") + ")" + (", warm start from the heuristics" if res["warm"] is not None else "")
+                r["reference_source"] = "branch-and-price (src/ccvrp_mixed_fleet_bp.py" + (", C++ pricer" + (", ng-routes" if a.ng else "") if fast else "") + ")" + (", warm start from the heuristics" if res["warm"] is not None else "")
             if res["lb"] is not None and abs(res["lb"]) != float("inf") and (r["lower_bound"] == "" or res["lb"] > float(r["lower_bound"])):
                 r["lower_bound"] = fmt(res["lb"])
     with open(CAT, "w", newline="", encoding="utf-8") as fh:
