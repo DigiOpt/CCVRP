@@ -35,7 +35,7 @@
     const k = (cfg && cfg.k) || 12; let c = ctxCache.get(I);
     if (c && c.k === k) return c;
     const adj = []; for (let u = 0; u < I.n; u++) { const a = []; for (let v = 0; v < I.n; v++) if (v !== u) a.push(v); a.sort((p, q) => I.D[u * I.N + p] - I.D[u * I.N + q]); adj.push(a); }
-    const depotOrder = []; for (let c2 = 0; c2 < I.n; c2++) { const o = []; for (let d = 0; d < I.t; d++) o.push(d); o.sort((a, b) => I.D[c2 * I.N + I.n + a] - I.D[c2 * I.N + I.n + b]); depotOrder.push(o); }
+    const depotOrder = []; for (let c2 = 0; c2 < I.n; c2++) { const o = []; for (let d = 0; d < I.t; d++) o.push(d); o.sort((a, b) => I.D[c2 * I.N + I.n + a] - I.D[c2 * I.N + I.n + b]); depotOrder.push(I.home ? I.home[c2] : o); }
     c = { k, nb: neighbours(I, k), adj, depotOrder }; ctxCache.set(I, c); return c;
   }
   const opsFor = (I, cfg) => (cfg && cfg.ops && cfg.ops.length ? cfg.ops.filter(o => I.t > 1 || (o !== 'routedepot' && o !== 'depotswap')) : (I.t > 1 ? PRESETS.full : PRESETS.standard));     // the operators chosen on the Solver page, else a default
@@ -53,7 +53,7 @@
       if (LA < 2) return null;
       const order = []; for (let d = 0; d < I.t; d++) order.push(d);
       order.sort((a, b) => I.D[u * I.N + I.n + a] - I.D[u * I.N + I.n + b]);
-      const d = order[rint(rand, Math.min(2, order.length))];
+      const d = order[rint(rand, I.w ? order.length : Math.min(2, order.length))];
       if (fleetFull(I, this.cnt, d)) return null;
       const na = an.slice(0, i).concat(an.slice(i + 1)), nb = [u], ca = rCost(I, A.d, na), cb = rCost(I, d, nb);
       if (ca + (A.dur - A.cost) - I.srv[u] > I.Dmax[A.d] + EPS) return null;
@@ -236,7 +236,7 @@
     if (I.cum) {                                                 // its arrival time, plus the time the later customers gain
       let t = 0, prev = dn; for (let k = 0; k <= i; k++) { t += D[prev * N + R.nodes[k]]; prev = R.nodes[k]; }
       const after = R.nodes.length - 1 - i;
-      return t + (after ? after * (D[pv * N + c] + D[c * N + nx] - D[pv * N + nx]) : 0);
+      return (I.w ? I.w[R.d] : 1) * (t + (after ? after * (D[pv * N + c] + D[c * N + nx] - D[pv * N + nx]) : 0));
     }
     return D[pv * N + c] + D[c * N + nx] - D[pv * N + nx];
   }
@@ -274,12 +274,12 @@
       if (cum && p < L) t += D[prev * N + nx];
       prev = nx;
     }
-    return bp < 0 ? null : { delta: bd, p: bp };
+    return bp < 0 ? null : { delta: cum && I.w ? bd * I.w[d] : bd, p: bp };
   }
   function openRoute(P, c) {                                     // new route at the nearest depot that still has fleet
     const I = P.I, o = []; for (let d = 0; d < I.t; d++) o.push(d);
-    o.sort((a, b) => I.D[c * I.N + I.n + a] - I.D[c * I.N + I.n + b]);
-    const d = o.find(x => !fleetFull(I, P.cnt, x)), dd = d === undefined ? o[0] : d;
+    o.sort((a, b) => I.D[c * I.N + I.n + a] * (I.w ? I.w[a] : 1) - I.D[c * I.N + I.n + b] * (I.w ? I.w[b] : 1));
+    const d = o.find(x => !fleetFull(I, P.cnt, x) && I.dem[c] <= I.Q[x] + EPS), dd = d === undefined ? o[0] : d;
     const R = { d: dd, nodes: [c] }; fixRoute(I, R); P.routes.push(R); P.cnt[dd]++; P.where[c] = P.routes.length - 1; return R;
   }
   function insertAt(P, R, p, c) {

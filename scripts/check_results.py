@@ -12,14 +12,20 @@ from collections import defaultdict
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "src"))
 from ccvrp.io import read_instance, read_solution, ccvrp_objective, check_solution  # noqa: E402
+from ccvrp.mixed import parse_fleet, read_mixed_solution, mixed_objective, check_mixed_solution  # noqa: E402
 
 
 def main(run_dir, objective="ccvrp"):
     cvrp = objective == "cvrp"   # classic CVRP: closed routes, total distance, free fleet size
+    mixed = objective == "mixed"  # vehicle types with capacity and speed (data/mixed/instances_mixed.csv)
     cat = {}
-    for r in csv.DictReader(open(os.path.join(ROOT, "data", "instances.csv"), encoding="utf-8")):
-        key = r["instance"] + ("@" + r["variant"] if r["variant"] and r["variant"] != "short_run" else "")
-        cat.setdefault(key, r)
+    if mixed:
+        for r in csv.DictReader(open(os.path.join(ROOT, "data", "mixed", "instances_mixed.csv"), encoding="utf-8")):
+            cat[r["instance"] + "@" + r["rule"]] = dict(r, depots="1")
+    else:
+        for r in csv.DictReader(open(os.path.join(ROOT, "data", "instances.csv"), encoding="utf-8")):
+            key = r["instance"] + ("@" + r["variant"] if r["variant"] and r["variant"] != "short_run" else "")
+            cat.setdefault(key, r)
     runs = list(csv.DictReader(open(os.path.join(run_dir, "runs.csv"), encoding="utf-8")))
     ok = [r for r in runs if r["feasible"] == "1"]
     bad = [r for r in runs if r["feasible"] != "1"]
@@ -32,10 +38,17 @@ def main(run_dir, objective="ccvrp"):
     for key, value in sorted(best.items()):
         row = cat[key]
         inst = read_instance(os.path.join(ROOT, row["file"]))
-        routes = read_solution(os.path.join(run_dir, "best", key.replace("@", "__") + ".txt"))
+        sol_file = os.path.join(run_dir, "best", key.replace("@", "__") + ".txt")
         rounded = row["distances"] == "euclidean_rounded"
-        errors = check_solution(inst, routes, max_vehicles=None if cvrp else int(row["vehicles_K"]))
-        if cvrp:
+        if mixed:
+            types, routes = parse_fleet(row["fleet"]), read_mixed_solution(sol_file)
+            errors, obj = check_mixed_solution(inst, types, routes), mixed_objective(inst, types, routes, rounded)
+        else:
+            routes = read_solution(sol_file)
+            errors = check_solution(inst, routes, max_vehicles=None if cvrp else int(row["vehicles_K"]))
+        if mixed:
+            pass
+        elif cvrp:
             obj = sum(inst.dist(a, b, rounded) for r in routes for a, b in zip(r, list(r[1:]) + [r[0]]))
         else:
             obj = ccvrp_objective(inst, routes, rounded=rounded)
@@ -99,4 +112,4 @@ def main(run_dir, objective="ccvrp"):
 
 if __name__ == "__main__":
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
-    main(args[0] if args else os.path.join(ROOT, "results", "first_run"), "cvrp" if "--cvrp" in sys.argv else "ccvrp")
+    main(args[0] if args else os.path.join(ROOT, "results", "first_run"), "cvrp" if "--cvrp" in sys.argv else "mixed" if "--mixed" in sys.argv else "ccvrp")

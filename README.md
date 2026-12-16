@@ -67,6 +67,27 @@ per-route prefix tables instead of O(L²) tables. It examines 7 to 17 times as m
 routes (`I.slowEval = true` switches back, for comparison). The random single moves of the annealing-type methods
 (SA, TA, RTR) are still evaluated by rebuilding the routes.
 
+## Mixed fleet (vehicle types with their own capacity and speed)
+
+A variant under study: the fleet consists of several vehicle types; type k has capacity Q_k, speed s_k and m_k vehicles, a vehicle
+of type k needs the distance divided by s_k to traverse an arc, and the objective is still the sum of the arrival times. The CCVRP is
+the case of one type.
+
+| Path | What |
+|---|---|
+| `data/mixed/instances_mixed.csv` | Mixed-fleet versions of the single-depot instances with coordinates: benchmark file plus a fleet text `name:capacity:speed:count;...`. Rule AB1: half of the K vehicles (rounded down) are vans with 5/8 of the capacity and speed 2, the others trucks with 3/2 of the capacity and speed 1. Built by `scripts/build_mixed_instances.py`. |
+| `engine/` | A vehicle type is handled as a depot at the place of the real depot, with its own capacity and number of vehicles; the cost of its routes is multiplied by 1 / speed (`I.w`), also in the O(1) move evaluation. `ccvrp.js`: `loadMixed`, `parseFleet`. |
+| `src/ccvrp/mixed.py` | Independent checker of mixed-fleet solutions (one route per line: `<type> 0 c1 c2 ...`). |
+| `scripts/solve_mixed_exact.py` | Reference values by branch-and-price, started from the best heuristic solution (upper bound and columns). It needs the prototype `src/ccvrp_mixed_fleet_bp.py`, which is not part of this repository, and NumPy and SciPy. |
+
+```
+python scripts/build_mixed_instances.py
+node scripts/run_benchmark.cjs --objective mixed --plan small --jobs 5 --out results/mixed_small
+python scripts/check_results.py results/mixed_small --mixed
+```
+
+The fleet rule is provisional. A value in the column `reference` is marked `optimal` only when the branch-and-price finished.
+
 ## Licence
 
 The code and documentation written for this repository are under the MIT

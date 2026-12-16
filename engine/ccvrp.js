@@ -120,8 +120,49 @@ function load(row, opts) {
   return I;
 }
 
+/* ---- mixed fleet: vehicle types that differ in capacity and speed (the problem of src/ccvrp_mixed_fleet_bp.py) ----
+ * Fleet text 'name:capacity:speed:count;name:capacity:speed:count;...'.  In the engine a vehicle type is a depot at the place of the
+ * real depot: capacity I.Q[d], number of vehicles I.fleet[d], and the cost of a route is multiplied by I.w[d] = 1 / speed (vrp.js). */
+function parseFleet(text) {
+  return String(text).split(';').map(part => {
+    const f = part.trim().split(':'); if (f.length !== 4) throw new Error('fleet: expected name:capacity:speed:count, got "' + part + '"');
+    const t = { name: f[0], capacity: +f[1], speed: +f[2], count: +f[3] };
+    if (!(t.capacity > 0 && t.speed > 0 && t.count >= 1)) throw new Error('fleet: bad vehicle type "' + part + '"');
+    return t;
+  });
+}
+/* the fleet of the study, rule "AB1": half of the K vehicles (rounded down) become fast vans with 5/8 of the capacity and speed 2, the
+ * others slow trucks with 3/2 of the capacity and speed 1 (the proportions of the P-n23-k8 example in the note of 16 Dec 2026) */
+const fleetRuleAB1 = (Q, K) => { const v = Math.floor(K / 2); return (v ? 'van:' + Math.round(0.625 * Q) + ':2:' + v + ';' : '') + 'truck:' + Math.round(1.5 * Q) + ':1:' + (K - v); };
+/* row: {instance|key, file, rounded}; a single-depot CVRPLIB file with coordinates */
+function loadMixed(row, fleetText) {
+  const file = path.isAbsolute(row.file) ? row.file : path.join(ROOT, row.file), raw = readVrplib(file);
+  if (raw.D) throw new Error(row.file + ': mixed fleet needs coordinates (EUC_2D)');
+  const types = parseFleet(fleetText), T = types.length, n = raw.n, x = new Float64Array(n + T), y = new Float64Array(n + T);
+  for (let c = 0; c < n; c++) { x[c] = raw.x[c]; y[c] = raw.y[c]; }
+  for (let d = 0; d < T; d++) { x[n + d] = raw.x[n]; y[n + d] = raw.y[n]; }
+  const I = V.finish((row.key || row.instance) + '+' + fleetText, n, T, x, y, raw.dem, new Float64Array(n), types.map(t => t.capacity),
+    new Array(T).fill(Infinity), types.map(t => t.count), !!row.rounded, { file: row.file, fleet: fleetText });
+  I.cum = true; I.K = types.reduce((a, t) => a + t.count, 0); I.types = types; I.w = types.map(t => 1 / t.speed);
+  /* I.home: where the engine would ask for the nearest depot, a customer gets the type of its sector around the depot; the sectors
+   * share the demand in proportion to the total capacity of each type (a customer too large for its type gets the next type that fits) */
+  const ang = c => Math.atan2(y[c] - y[n], x[c] - x[n]), order = Array.from({ length: n }, (_, c) => c).sort((a, b) => ang(a) - ang(b) || a - b);
+  const capTot = types.reduce((a, t) => a + t.capacity * t.count, 0), demTot = raw.dem.reduce((a, b) => a + b, 0);
+  I.home = new Array(n); let k = 0, acc = 0, lim = demTot * types[0].capacity * types[0].count / capTot;
+  for (const c of order) {
+    while (k < T - 1 && acc + raw.dem[c] / 2 > lim) { k++; lim += demTot * types[k].capacity * types[k].count / capTot; }
+    acc += raw.dem[c];
+    const o = []; for (let s = 0; s < T; s++) o.push((k + s) % T);
+    const fit = o.filter(d => raw.dem[c] <= types[d].capacity);
+    if (!fit.length) throw new Error(row.file + ': a customer fits no vehicle type');
+    I.home[c] = fit.concat(o.filter(d => !fit.includes(d)));
+  }
+  return I;
+}
+
 /* solutions: engine <-> file numbering */
-const toFile = (I, sol) => sol.routes.filter(r => r.nodes.length).map(r => [I.t === 1 ? 0 : I.n + 1 + r.d].concat(r.nodes.map(c => c + 1)));
+/* mixed fleet: a line is the name of the vehicle type, the depot 0 and the customers */
+const toFile = (I, sol) => sol.routes.filter(r => r.nodes.length).map(r => (I.types ? [I.types[r.d].name, 0] : [I.t === 1 ? 0 : I.n + 1 + r.d]).concat(r.nodes.map(c => c + 1)));
 const solText = (I, sol) => toFile(I, sol).map(r => r.join(' ')).join('\n') + '\n';
 function fromFile(I, text) {
   const routes = [];
@@ -138,7 +179,7 @@ function objective(I, sol) {
     for (const r of sol.routes) { if (!r.nodes.length) continue; let prev = I.n + r.d; for (const c of r.nodes) { tot += I.D[prev * I.N + c]; prev = c; } tot += I.D[prev * I.N + I.n + r.d]; }
     return tot;
   }
-  for (const r of sol.routes) { let t = 0, prev = I.n + r.d; for (const c of r.nodes) { t += I.D[prev * I.N + c]; tot += t; prev = c; } }
+  for (const r of sol.routes) { let t = 0, s = 0, prev = I.n + r.d; for (const c of r.nodes) { t += I.D[prev * I.N + c]; s += t; prev = c; } tot += I.types ? s / I.types[r.d].speed : s; }
   return tot;
 }
 
@@ -174,4 +215,4 @@ function cvrpTarget(row) {
   return { value: +v[1], optimal: /Optimal/i.test(m[1]) };
 }
 
-module.exports = { V, ROOT, cvrpTarget, catalogue, problems, load, toFile, solText, fromFile, objective, run, parseCsv };
+module.exports = { V, ROOT, cvrpTarget, parseFleet, fleetRuleAB1, loadMixed, catalogue, problems, load, toFile, solText, fromFile, objective, run, parseCsv };

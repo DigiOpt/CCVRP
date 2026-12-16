@@ -3,6 +3,9 @@
  *   I.cum = true : the cost of a route is the sum of the arrival times at its customers (vehicles leave at time 0, the return
  *                  leg is not counted).  Route-duration limits must be infinite in this mode (the benchmark conventions ignore them).
  *   I.K          : total number of vehicles over all depots (default Infinity); the per-depot limits I.fleet still apply.
+ *   I.w, I.home  : mixed fleet (set by ccvrp.js loadMixed).  A vehicle type is a depot at the place of the real depot, with its own
+ *                  capacity I.Q[d] and number of vehicles I.fleet[d]; I.w[d] = 1 / speed multiplies the cost of its routes, and
+ *                  I.home[c] is the order in which the types are tried for customer c where the engine asks for the nearest depot.
  *
  * Original header: CVRP / MDVRP engine for the browser (and Node, for testing).
  *
@@ -297,7 +300,7 @@
     if (I.cum) {                                                // sum of arrival times, open route
       let t = D[dn * N + nodes[0]], s = t;
       for (let k = 1; k < nodes.length; k++) { t += D[nodes[k - 1] * N + nodes[k]]; s += t; }
-      return s;
+      return I.w ? s * I.w[d] : s;
     }
     let c = D[dn * N + nodes[0]];
     for (let k = 1; k < nodes.length; k++) c += D[nodes[k - 1] * N + nodes[k]];
@@ -347,6 +350,7 @@
   }
 
   function nearestDepot(I, c) {
+    if (I.home) return I.home[c][0];
     let b = 0, bd = INF;
     for (let d = 0; d < I.t; d++) { const x = I.D[c * I.N + I.n + d]; if (x < bd) { bd = x; b = d; } }
     return b;
@@ -651,7 +655,7 @@
       if (ops.has('relocate')) {                                // open a new route at one of the two nearest depots
         const order = []; for (let d = 0; d < I.t; d++) order.push(d);
         order.sort((a, b) => I.D[u * I.N + I.n + a] - I.D[u * I.N + I.n + b]);
-        for (const d of order.slice(0, 2)) {
+        for (const d of order.slice(0, I.w ? I.t : 2)) {
           if (fleetFull(I, this.cnt, d) || LA < 2) continue;
           const na = an.slice(0, i).concat(an.slice(i + 1)), nb = [u];
           const ca = rCost(I, A.d, na), cb = rCost(I, d, nb);
@@ -683,12 +687,12 @@
         if (adm && !adm(m)) return;
         bd = delta; best = m;
       };
-      let eT = 0, eC = 0, eL = 0;
-      const e0 = dn => { eT = 0; eC = 0; eL = dn; };
+      let eT = 0, eC = 0, eL = 0, eW = 1;                         // eW: cost factor of the vehicle type of the route being built (mixed fleet)
+      const Wt = I.w || null, e0 = dn => { eT = 0; eC = 0; eL = dn; if (Wt) eW = Wt[dn - n]; };
       const ea = (R, x, y, rev) => {                           // append customers x..y of route R (reversed if rev)
         if (x > y) return;
         const a = R.nodes, cd = R.cd, S = R.S, w = y - x, t = eT + D[eL * N + (rev ? a[y] : a[x])];
-        eC += (w + 1) * t + (rev ? (w ? w * cd[y] - S[y - 1] + (x ? S[x - 1] : 0) : 0) : S[y] - S[x] - w * cd[x]);
+        eC += eW * ((w + 1) * t + (rev ? (w ? w * cd[y] - S[y - 1] + (x ? S[x - 1] : 0) : 0) : S[y] - S[x] - w * cd[x]));
         eT = t + cd[y] - cd[x]; eL = rev ? a[x] : a[y];
       };
       const pc = (q, Q, p0) => (soft ? pq * Math.max(0, q - Q) - p0 : (q > Q + EPS ? INF : 0));     // load term of a changed route
@@ -791,10 +795,10 @@
         }
         e0(dA); ea(A, 0, i - 1, false); ea(A, i + 1, LA - 1, false);
         const ca = eC + pc(A.load - dem[u], QA, pA0) - c0;
-        for (let k = 0; k < 2; k++) {
-          const d = k ? d2 : d1;
+        for (let k = 0; k < (Wt ? I.t : 2); k++) {                 // mixed fleet: every vehicle type
+          const d = Wt ? k : k ? d2 : d1;
           if (d < 0 || fleetFull(I, this.cnt, d)) continue;
-          const dl = ca + D[(n + d) * N + u] + pc(dem[u], I.Q[d], 0);
+          const dl = ca + D[(n + d) * N + u] * (Wt ? Wt[d] : 1) + pc(dem[u], I.Q[d], 0);
           if (dl < bd) { const m = { name: 'relocate', kind: 'new', delta: dl, ra, rb: null, na: an.slice(0, i).concat(an.slice(i + 1)), nb: [u], d }; if (adm && !adm(m)) continue; bd = dl; best = m; }
         }
       }
@@ -917,7 +921,7 @@
           for (let j = 0; j < LB; j++) {
             const v = bn[j];
             if (A.load - I.dem[u] + I.dem[v] > I.Q[A.d] + EPS || B.load - I.dem[v] + I.dem[u] > I.Q[B.d] + EPS) continue;
-            const xa = bestEx(A, arrA, i, v, topA[j]), xb = bestEx(B, arrB, j, u, topB[i]), delta = xa[0] + xb[0];
+            const xa = bestEx(A, arrA, i, v, topA[j]), xb = bestEx(B, arrB, j, u, topB[i]), delta = I.w ? I.w[A.d] * xa[0] + I.w[B.d] * xb[0] : xa[0] + xb[0];
             if (delta < bd) { bd = delta; best = [i, j, xa[1], xb[1]]; }
           }
         }
@@ -1013,11 +1017,11 @@
       let bestR = -1, bestP = -1, bd = INF;
       for (let r = 0; r < routes.length; r++) {
         const R = routes[r], d = R.d; if (R.load + I.dem[c] > I.Q[d] + EPS) continue;
-        const nodes = R.nodes, L = nodes.length, dn = n + d; let prev = dn, tArr = 0;
+        const nodes = R.nodes, L = nodes.length, dn = n + d, wd = I.w ? I.w[d] : 1; let prev = dn, tArr = 0;
         for (let q = 0; q <= L; q++) {
           const nxt = q < L ? nodes[q] : dn;
           if (rand() >= p.blink) {
-            const dl = cum ? cumIns(D, N, tArr, prev, c, nxt, L - q) : D[prev * N + c] + D[c * N + nxt] - D[prev * N + nxt];
+            const dl = cum ? wd * cumIns(D, N, tArr, prev, c, nxt, L - q) : D[prev * N + c] + D[c * N + nxt] - D[prev * N + nxt];
             if (dl < bd && (cum || R.cost + dl + R.sv + I.srv[c] <= I.Dmax[d] + EPS)) { bd = dl; bestR = r; bestP = q; }
           }
           if (cum && q < L) tArr += D[prev * N + nxt];
@@ -1026,14 +1030,14 @@
       }
       if (cum) {                                                // a free vehicle is an insertion position too (cost = its arrival time)
         let nd2 = -1, bdn = bd;
-        for (let d = 0; d < I.t; d++) if (D[(n + d) * N + c] < bdn && I.dem[c] <= I.Q[d] + EPS && !fleetFull(I, cnt, d)) { bdn = D[(n + d) * N + c]; nd2 = d; }
+        for (let d = 0; d < I.t; d++) { const x = D[(n + d) * N + c] * (I.w ? I.w[d] : 1); if (x < bdn && I.dem[c] <= I.Q[d] + EPS && !fleetFull(I, cnt, d)) { bdn = x; nd2 = d; } }
         if (nd2 >= 0) { routes.push({ d: nd2, nodes: [c], cost: bdn, load: I.dem[c], sv: I.srv[c] }); cnt[nd2]++; continue; }
       }
       if (bestR >= 0) { const R = routes[bestR]; R.nodes.splice(bestP, 0, c); R.cost += bd; R.load += I.dem[c]; R.sv += I.srv[c]; }
       else {
         const cand = []; for (let d = 0; d < I.t; d++) cand.push(d);
-        cand.sort((a, b) => D[c * N + n + a] - D[c * N + n + b]);
-        const d = cand.find(x => !fleetFull(I, cnt, x)); const dd = d === undefined ? cand[0] : d;
+        cand.sort((a, b) => D[c * N + n + a] * (I.w ? I.w[a] : 1) - D[c * N + n + b] * (I.w ? I.w[b] : 1));
+        const d = cand.find(x => !fleetFull(I, cnt, x) && I.dem[c] <= I.Q[x] + EPS); const dd = d === undefined ? cand[0] : d;
         routes.push({ d: dd, nodes: [c], cost: rCost(I, dd, [c]), load: I.dem[c], sv: I.srv[c] }); cnt[dd]++;
       }
     }

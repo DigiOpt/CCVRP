@@ -10,12 +10,22 @@
 const fs = require('fs'), path = require('path'), cp = require('child_process');
 const C = require('../engine/ccvrp.js');
 
+/* mixed fleet: the problems of data/mixed/instances_mixed.csv (scripts/build_mixed_instances.py); key = instance@rule */
+function mixedProblems() {
+  const num = s => (s === '' || s === undefined ? null : +s);
+  return C.parseCsv(fs.readFileSync(path.join(C.ROOT, 'data', 'mixed', 'instances_mixed.csv'), 'utf8')).map(r => ({
+    set: r.set, key: r.instance + '@' + r.rule, instance: r.instance, file: r.file, n: +r.n_customers, depots: 1, K: r.fleet, fleet: r.fleet,
+    rounded: r.distances === 'euclidean_rounded', target: num(r.reference), optimal: r.reference_status === 'optimal' }));
+}
+let probCache = null;
+const problemsOf = objective => probCache || (probCache = objective === 'mixed' ? mixedProblems() : C.problems());
+
 if (process.argv[2] === '--worker') {
   const cache = new Map();
   process.on('message', t => {
     try {
-      const r = C.problems().find(p => p.key === t.key);
-      if (!cache.has(t.key)) { cache.clear(); cache.set(t.key, C.load(r, { objective: t.objective })); }
+      const r = problemsOf(t.objective).find(p => p.key === t.key);
+      if (!cache.has(t.key)) { cache.clear(); cache.set(t.key, t.objective === 'mixed' ? C.loadMixed(r, r.fleet) : C.load(r, { objective: t.objective })); }
       const I = cache.get(t.key), x = C.run(I, t.method, t.seconds, t.seed, t.iters ? { iters: t.iters } : undefined);
       process.send({ t, ok: true, cost: x.cost, feasible: !x.violations.length, violation: x.violations[0] || '', routes: x.routes, startCost: x.startCost, startFeasible: x.startFeasible,
         startRepaired: x.startRepaired, iters: x.iters, planned: x.planned, seconds: x.seconds, wall: x.wall, timeToBest: x.hist[x.hist.length - 1][2] / 1000, sol: C.solText(I, x.sol) });
@@ -25,8 +35,8 @@ if (process.argv[2] === '--worker') {
 }
 
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i < 0 ? d : process.argv[i + 1]; };
-const objective = arg('objective', 'ccvrp');                         // ccvrp (default) | cvrp (closed routes, total distance, free fleet)
-const P = C.problems().filter(p => objective !== 'cvrp' || p.depots === 1).map(p => {
+const objective = arg('objective', 'ccvrp');                         // ccvrp (default) | cvrp (closed routes, total distance, free fleet) | mixed (vehicle types)
+const P = problemsOf(objective).filter(p => objective !== 'cvrp' || p.depots === 1).map(p => {
   if (objective !== 'cvrp') return p;
   const c = C.cvrpTarget(p); return Object.assign({}, p, { target: c ? c.value : null, optimal: !!(c && c.optimal), K: 0 });
 }).filter((p, i, a) => objective !== 'cvrp' || a.findIndex(q => q.file === p.file) === i), byKey = new Map(P.map(p => [p.key, p]));
@@ -46,6 +56,7 @@ const PLANS = {
 {
   const B = { CMT: 10, GWKC: 20, L: 30, lr: 3, p: 10, pr: 10 }, g = new Map();
   for (const p of P) if (p.target !== null) { const s = B[p.set] || 3; if (!g.has(s)) g.set(s, []); g.get(s).push(p.key); }
+  if (objective === 'mixed') PLANS.small = [[P.filter(p => ['A', 'B', 'E', 'F', 'M', 'P'].includes(p.set)).map(p => p.key).join(','), 3], [P.filter(p => p.set === 'CMT').map(p => p.key).join(','), 10]];
   if (objective === 'cvrp') PLANS.small = [[P.filter(p => p.target !== null && ['A', 'B', 'E', 'F', 'M', 'P'].includes(p.set)).map(p => p.key).join(','), 3],
     [P.filter(p => p.target !== null && p.set === 'CMT').map(p => p.key).join(','), 10]];
   PLANS.full = [...g].sort((a, b) => a[0] - b[0]).map(([s, ks]) => [ks.join(','), s]);

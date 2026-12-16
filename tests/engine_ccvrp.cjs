@@ -165,4 +165,98 @@ test('reference points: SISR reaches the proved optima of CMT1 and lr04 within 2
   }
 });
 
+/* ---- mixed fleet: vehicle types with their own capacity, number of vehicles and speed (ccvrp.js loadMixed) ---- */
+const small = name => ({ instance: name, file: 'data/ccvrp/small/' + name[0] + '/' + name + '.vrp', rounded: true });
+const MIXED = [['P-n23-k8', 'van:25:2:4;truck:60:1:4'], ['A-n32-k5', C.fleetRuleAB1(100, 5)], ['B-n50-k7', 'a:70:3:2;b:100:1.5:3;c:160:1:3'], ['P-n76-k5', C.fleetRuleAB1(280, 5)]];
+
+test('mixed fleet: one type, or identical types, is the CCVRP; the cost of a route is its sum of arrival times divided by the speed', () => {
+  const r = prob('P-n23-k8'), H = C.load(r), one = C.loadMixed(small('P-n23-k8'), 'std:40:1:8'), two = C.loadMixed(small('P-n23-k8'), 'a:40:1:4;b:40:1:4'), mix = C.loadMixed(small('P-n23-k8'), 'van:25:2:4;truck:60:1:4');
+  const nodes = [3, 7, 9, 1];
+  near(rCost(one, 0, nodes), rCost(H, 0, nodes), 1e-12); near(rCost(two, 1, nodes), rCost(H, 0, nodes), 1e-12);
+  near(rCost(mix, 0, nodes), rCost(H, 0, nodes) / 2, 1e-12); near(rCost(mix, 1, nodes), rCost(H, 0, nodes), 1e-12);
+  assert.strictEqual(mix.K, 8); assert.deepStrictEqual(mix.fleet, [4, 4]); assert.deepStrictEqual(mix.Q, [25, 60]);
+  assert.strictEqual(C.fleetRuleAB1(40, 8), 'van:25:2:4;truck:60:1:4');
+  const sol = { routes: [{ d: 0, nodes: [0, 1] }, { d: 1, nodes: [2, 3, 4] }] };
+  near(C.objective(mix, sol), rCost(mix, 0, [0, 1]) + rCost(mix, 1, [2, 3, 4]), 1e-12);
+  assert.strictEqual(C.solText(mix, sol), 'van 0 1 2\ntruck 0 3 4 5\n');
+  const bad = { routes: Array.from({ length: mix.n }, (_, c) => ({ d: 0, nodes: [c] })) };
+  assert.ok(V.violations(mix, bad).some(v => /fleet/.test(v)));
+});
+
+test('mixed fleet: insertion and removal costs, and the O(1) move evaluation, equal the difference of route costs', () => {
+  const ops = new Set(V.OPS.concat(['orintra'])); let moves = 0, cross = 0;
+  for (const [name, fleet] of MIXED) {
+    const I = C.loadMixed(small(name), fleet), Islow = Object.assign({}, I, { slowEval: true }), nb = V.neighbours(I, 15), rand = V.mulberry32(11);
+    const start0 = V.commonStart(I, 'savings').sol, Pt = M.mkPart(I, start0);
+    for (const R of Pt.routes) {
+      for (let i = 0; i < R.nodes.length; i++) { const rest = R.nodes.slice(); rest.splice(i, 1); near(M.removalGain(Pt, R, i), R.cost - rCost(I, R.d, rest), 1e-9); }
+      for (let q = 0; q < 12; q++) {
+        const c = Math.floor(rand() * I.n); if (R.nodes.includes(c)) continue;
+        let bd = Infinity; for (let p = 0; p <= R.nodes.length; p++) { const t = R.nodes.slice(); t.splice(p, 0, c); bd = Math.min(bd, rCost(I, R.d, t) - R.cost); }
+        const x = M.bestPos(Pt, R, c);
+        if (R.load + I.dem[c] > I.Q[R.d]) assert.strictEqual(x, null); else near(x.delta, bd, 1e-9);
+      }
+    }
+    const end = new LS(I, start0, nb).run(ops, V.mulberry32(5)).solution();
+    for (const start of [start0, end, randomSol(I, rand), randomSol(I, rand)]) for (const mode of ['hard', 'soft', 'worse']) {
+      const f = new LS(I, start, nb), s = new LS(Islow, start, nb);
+      assert.ok(f.fast && !s.fast);
+      if (mode === 'soft') { f.setSoft(3.7, 1); s.setSoft(3.7, 1); }
+      if (mode === 'worse') { f.worse = true; s.worse = true; }
+      for (let u = 0; u < I.n; u++) {
+        const a = f.bestMove(u, nb[u], ops), b = s.bestMove(u, nb[u], ops);
+        assert.strictEqual(a === null, b === null, name + ' ' + mode + ' customer ' + u);
+        if (!a) continue;
+        moves++;
+        assert.ok(Math.abs(a.delta - b.delta) <= 1e-7 * Math.max(1, f.totalCost()), name + ' ' + mode + ' ' + u + ': ' + a.delta + ' vs ' + b.delta);
+        if (mode !== 'soft') {
+          const A = f.R[a.ra], d2 = a.kind === 'new' ? a.d : (a.rb === null ? 0 : f.R[a.rb].d);
+          const real = rCost(I, A.d, a.na) - A.cost + (a.nb ? rCost(I, d2, a.nb) - (a.kind === 'new' ? 0 : f.R[a.rb].cost) : 0);
+          assert.ok(Math.abs(real - a.delta) <= 1e-7 * Math.max(1, f.totalCost()), name + ' ' + mode + ' ' + u + ': ' + real + ' vs ' + a.delta);
+          if (a.nb && d2 !== A.d) cross++;
+        }
+      }
+    }
+  }
+  assert.ok(moves > 500 && cross > 20, moves + ' moves, ' + cross + ' between vehicle types');
+});
+
+test('mixed fleet: local-search operators, SWAP* and the change of vehicle type keep the books right and never worsen', () => {
+  for (const [name, fleet] of MIXED) {
+    const I = C.loadMixed(small(name), fleet), start = V.commonStart(I, 'savings').sol, nb = V.neighbours(I, 12), c0 = V.solCost(I, start);
+    feasible(I, start);
+    for (const ops of [['relocate'], ['oropt'], ['swap'], ['swap2'], ['twoopt'], ['twooptstar'], ['swapstar'], ['routedepot', 'depotswap'], V.PRESETS.full]) {
+      const ls = new LS(I, start, nb); ls.run(new Set(ops), V.mulberry32(3));
+      const sol = ls.solution(); feasible(I, sol);
+      near(ls.totalCost(), C.objective(I, sol), 1e-9); assert.ok(ls.totalCost() <= c0 + 1e-7, name + ' ' + ops);
+    }
+    const rand = V.mulberry32(21);
+    for (let s = 0; s < 4; s++) {
+      const st = randomSol(I, rand); if (V.violations(I, st).length) continue;
+      const ls = new LS(I, st, nb); let c = ls.totalCost();
+      for (let g = 0; g < 200; g++) {
+        const t = g % 3 === 0 ? ls.swapStarCum() : g % 3 === 1 ? ls.reversePass() : ls.depotPass(new Set(['routedepot', 'depotswap'])), c2 = ls.totalCost();
+        near(c2, C.objective(I, ls.solution()), 1e-9);
+        if (t.length) assert.ok(c2 < c - 1e-8, 'pass ' + g + ': ' + c + ' -> ' + c2); else near(c2, c, 1e-12);
+        c = c2;
+      }
+      feasible(I, ls.solution());
+    }
+  }
+});
+
+test('mixed fleet: all 31 methods give a feasible solution; P-n23-k8 with 4 vans and 4 trucks is not below the proved optimum 433.5', () => {
+  for (const [name, fleet, opt] of [['P-n23-k8', 'van:25:2:4;truck:60:1:4', 433.5], ['A-n32-k5', C.fleetRuleAB1(100, 5), null]]) {
+    const I = C.loadMixed(small(name), fleet); let best = Infinity;
+    for (const m of Object.keys(ITERS)) {
+      const x = C.run(I, m, 0, 7, { iters: ITERS[m] });
+      assert.deepStrictEqual(x.violations, [], name + ' ' + m); assert.ok(x.routes <= I.K);
+      near(x.cost, x.engineCost, 1e-9); assert.ok(x.cost <= x.startCost + 1e-7, name + ' ' + m);
+      if (opt !== null) assert.ok(x.cost >= opt - 1e-6, name + ' ' + m + ': ' + x.cost + ' is below the proved optimum');
+      best = Math.min(best, x.cost);
+    }
+    if (opt !== null) near(best, opt, 1e-9);                      // the optimum proved by src/ccvrp_mixed_fleet_bp.py
+  }
+});
+
 console.log(passed + ' passed');
