@@ -60,6 +60,7 @@ const PLANS = {
   for (const p of P) if (p.target !== null) { const s = B[p.set] || 3; if (!g.has(s)) g.set(s, []); g.get(s).push(p.key); }
   if (objective === 'mixed') PLANS.small = [[P.filter(p => ['A', 'B', 'E', 'F', 'M', 'P'].includes(p.set)).map(p => p.key).join(','), 3], [P.filter(p => p.set === 'CMT').map(p => p.key).join(','), 10]];
   if (objective === 'mixed') PLANS.large = [[P.filter(p => p.set === 'GWKC').map(p => p.key).join(','), 20], [P.filter(p => p.set === 'L').map(p => p.key).join(','), 30]];
+  if (objective === 'mixed') PLANS.all = PLANS.small.concat(PLANS.large);                // every mixed-fleet instance of the catalogue
   if (objective === 'cvrp') PLANS.small = [[P.filter(p => p.target !== null && ['A', 'B', 'E', 'F', 'M', 'P'].includes(p.set)).map(p => p.key).join(','), 3],
     [P.filter(p => p.target !== null && p.set === 'CMT').map(p => p.key).join(','), 10]];
   PLANS.full = [...g].sort((a, b) => a[0] - b[0]).map(([s, ks]) => [ks.join(','), s]);

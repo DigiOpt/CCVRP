@@ -1,7 +1,7 @@
 {
-  "name": "ccvrp_cpp5",
-  "objective": "ccvrp",
-  "plan": "full",
+  "name": "mixed_cpp5",
+  "objective": "mixed",
+  "plan": "all",
   "methods": "sisr-cpp,alns-cpp,vns-f-cpp,brkga-f-cpp,de-f-cpp",
   "seeds": 5,
   "shards": 20
