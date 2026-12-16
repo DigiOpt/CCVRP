@@ -41,7 +41,18 @@ node tests/engine_ccvrp.cjs                                              # about
 node scripts/run_benchmark.cjs --instances CMT1,lr13 --methods sisr,alns-f --seconds 5 --out results/try
 node scripts/run_benchmark.cjs --plan first --jobs 5 --out results/first_run   # 19 methods x 55 problems, about 30 min
 python scripts/check_results.py results/first_run
+node scripts/run_benchmark.cjs --plan full --jobs 5 --out results/full_run     # 19 methods x 205 problems with a reference value, about 2 h
 ```
+
+`results/full_run` is that run (3,895 runs, one seed, budgets of 3 to 30 s by set, on a 6-core Intel i5-8400).
+
+### Experiments on GitHub Actions
+
+A push that changes `experiments/current.json` starts the workflow `.github/workflows/experiments.yml`: the task list is split into
+`shards` parts, one job each on a GitHub-hosted runner (4 workers per job), the parts are joined by `scripts/merge_runs.py`, the best
+solutions are re-checked by `scripts/check_results.py`, and the result is committed to the branch `ci-results` under `results/<name>/`.
+The runners are shared machines, so time budgets are not comparable with a local run; `"iters_from": "results/full_run/runs.csv"`
+gives every run the number of iterations planned in that local run instead, which makes the values reproducible on any machine.
 
 What changes for the cumulative problem, compared with the CVRP engine of VRP-Learn: the cost of a route is the sum of
 its arrival times and the route is open; the fleet is a total K over all depots; the giant-tour split is limited to K

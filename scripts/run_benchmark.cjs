@@ -2,6 +2,9 @@
 //   node scripts/run_benchmark.cjs --plan first --out results/first_run --jobs 5
 //   node scripts/run_benchmark.cjs --instances CMT1,lr13 --methods sisr,alns-f --seconds 5 --seeds 2 --out results/x
 // --instances accepts problem keys (see `key` in engine/ccvrp.js: CMT1, p01@original_fleet, ...) and set names (CMT, lr, ...).
+// --shard i/N runs only the i-th of N interleaved parts of the task list (one part per machine; scripts/merge_runs.py joins them).
+// --iters-from <runs.csv> gives every run the number of iterations that an earlier run planned for the same problem and method
+//   (column planned_iterations) instead of a time budget, so that the result does not depend on the speed of the machine.
 // Output: <out>/runs.csv and <out>/best/<key>.txt (best feasible solution per problem, in the format of data/solutions).
 'use strict';
 const fs = require('fs'), path = require('path'), cp = require('child_process');
@@ -12,8 +15,8 @@ if (process.argv[2] === '--worker') {
   process.on('message', t => {
     try {
       const r = C.problems().find(p => p.key === t.key);
-      if (!cache.has(t.key)) { cache.clear(); cache.set(t.key, C.load(r)); }
-      const I = cache.get(t.key), x = C.run(I, t.method, t.seconds, t.seed);
+      if (!cache.has(t.key)) { cache.clear(); cache.set(t.key, C.load(r, { objective: t.objective })); }
+      const I = cache.get(t.key), x = C.run(I, t.method, t.seconds, t.seed, t.iters ? { iters: t.iters } : undefined);
       process.send({ t, ok: true, cost: x.cost, feasible: !x.violations.length, violation: x.violations[0] || '', routes: x.routes, startCost: x.startCost, startFeasible: x.startFeasible,
         startRepaired: x.startRepaired, iters: x.iters, planned: x.planned, seconds: x.seconds, wall: x.wall, timeToBest: x.hist[x.hist.length - 1][2] / 1000, sol: C.solText(I, x.sol) });
     } catch (e) { process.send({ t, ok: false, error: String(e && e.stack || e).split('\n').slice(0, 3).join(' | ') }); }
@@ -22,7 +25,11 @@ if (process.argv[2] === '--worker') {
 }
 
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i < 0 ? d : process.argv[i + 1]; };
-const P = C.problems(), byKey = new Map(P.map(p => [p.key, p]));
+const objective = arg('objective', 'ccvrp');                         // ccvrp (default) | cvrp (closed routes, total distance, free fleet)
+const P = C.problems().filter(p => objective !== 'cvrp' || p.depots === 1).map(p => {
+  if (objective !== 'cvrp') return p;
+  const c = C.cvrpTarget(p); return Object.assign({}, p, { target: c ? c.value : null, optimal: !!(c && c.optimal), K: 0 });
+}).filter((p, i, a) => objective !== 'cvrp' || a.findIndex(q => q.file === p.file) === i), byKey = new Map(P.map(p => [p.key, p]));
 const expand = list => [].concat(...list.split(',').map(s => { const ks = byKey.has(s) ? [s] : P.filter(p => p.set === s).map(p => p.key); if (!ks.length) throw new Error('unknown problem or set: ' + s); return ks; }));
 /* the first trial: a spread of every benchmark set that has reference values, each with a budget that grows with the size */
 const PLANS = {
@@ -35,11 +42,27 @@ const PLANS = {
     ['L1', 30],
   ],
 };
+/* every problem that has a reference value, with the budgets of the first trial per set */
+{
+  const B = { CMT: 10, GWKC: 20, L: 30, lr: 3, p: 10, pr: 10 }, g = new Map();
+  for (const p of P) if (p.target !== null) { const s = B[p.set] || 3; if (!g.has(s)) g.set(s, []); g.get(s).push(p.key); }
+  if (objective === 'cvrp') PLANS.small = [[P.filter(p => p.target !== null && ['A', 'B', 'E', 'F', 'M', 'P'].includes(p.set)).map(p => p.key).join(','), 3],
+    [P.filter(p => p.target !== null && p.set === 'CMT').map(p => p.key).join(','), 10]];
+  PLANS.full = [...g].sort((a, b) => a[0] - b[0]).map(([s, ks]) => [ks.join(','), s]);
+}
 const methods = (arg('methods') || C.V.STUDY_METHODS.join(',')).split(','), seeds = +arg('seeds', 1), jobs = +arg('jobs', 4), out = path.resolve(arg('out', 'results/run'));
 const groups = arg('plan') ? PLANS[arg('plan')] : [[arg('instances'), +arg('seconds', 5)]];
 const tasks = [];
-for (const [list, seconds] of groups) for (const key of expand(list)) for (const method of methods) for (let seed = 1; seed <= seeds; seed++) tasks.push({ key, method, seed, seconds });
+for (const [list, seconds] of groups) for (const key of expand(list)) for (const method of methods) for (let seed = 1; seed <= seeds; seed++) tasks.push({ key, method, seed, seconds, objective });
 for (const t of tasks) if (!byKey.has(t.key)) throw new Error('unknown problem ' + t.key);
+if (arg('iters-from')) {
+  const it = new Map(); for (const r of C.parseCsv(fs.readFileSync(arg('iters-from'), 'utf8'))) if (+r.planned_iterations > 0 && !it.has(r.problem + '|' + r.method)) it.set(r.problem + '|' + r.method, +r.planned_iterations);
+  for (const t of tasks) { t.iters = it.get(t.key + '|' + t.method); if (!t.iters) throw new Error('--iters-from: no planned_iterations for ' + t.key + ' ' + t.method); }
+}
+if (arg('shard')) {
+  const [i, N] = arg('shard').split('/').map(Number); if (!(i >= 1 && i <= N)) throw new Error('--shard i/N with 1 <= i <= N');
+  const all = tasks.splice(0); all.forEach((t, k) => { if (k % N === i - 1) tasks.push(t); });
+}
 fs.mkdirSync(path.join(out, 'best'), { recursive: true });
 const csv = path.join(out, 'runs.csv'), cols = ['set', 'problem', 'n', 'depots', 'K', 'method', 'seed', 'budget_s', 'cost', 'target', 'gap_pct', 'optimal_proved', 'feasible', 'routes', 'start_cost', 'start_feasible', 'start_repaired', 'iterations', 'planned_iterations', 'search_s', 'time_to_best_s', 'wall_s', 'note'];
 fs.writeFileSync(csv, cols.join(',') + '\n');

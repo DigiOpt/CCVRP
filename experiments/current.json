@@ -1,0 +1,9 @@
+{
+  "name": "smoke_cmt",
+  "objective": "ccvrp",
+  "instances": "CMT",
+  "methods": "sisr,alns-f,vns-f,scatter-f",
+  "seconds": 5,
+  "seeds": 1,
+  "shards": 2
+}

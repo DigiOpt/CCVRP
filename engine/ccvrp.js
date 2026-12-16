@@ -110,10 +110,11 @@ const formatOf = file => { const f = file.replace(/\\/g, '/').toLowerCase(); ret
 function load(row, opts) {
   const o = opts || {}, file = path.isAbsolute(row.file) ? row.file : path.join(ROOT, row.file);
   const raw = { vrplib: readVrplib, cordeau: readCordeau, lr: readLr }[formatOf(row.file)](file);
-  const K = o.K || row.K, t = raw.t;
+  const cvrp = o.objective === 'cvrp';                               // classic CVRP: closed routes, total distance, free fleet size
+  const K = cvrp ? 1e6 : o.K || row.K, t = raw.t;
   const I = V.finish(row.key || row.instance, raw.n, t, raw.x, raw.y, raw.dem, new Float64Array(raw.n), new Array(t).fill(raw.Q),
     new Array(t).fill(Infinity), new Array(t).fill(K), !!row.rounded, { file: row.file }, raw.D || undefined);
-  I.cum = o.cumulative !== false; I.K = K;
+  if (cvrp) I.cum = false; else { I.cum = o.cumulative !== false; I.K = K; }
   if (row.Q && row.Q !== raw.Q) throw new Error(row.file + ': capacity ' + raw.Q + ' differs from the catalogue (' + row.Q + ')');
   if (row.n && row.n !== raw.n) throw new Error(row.file + ': ' + raw.n + ' customers, catalogue says ' + row.n);
   return I;
@@ -133,6 +134,10 @@ function fromFile(I, text) {
 /* the objective straight from the definition (independent of rCost): sum of arrival times, vehicles leave at 0 */
 function objective(I, sol) {
   let tot = 0;
+  if (!I.cum) {                                                     // classic CVRP: length of the closed routes
+    for (const r of sol.routes) { if (!r.nodes.length) continue; let prev = I.n + r.d; for (const c of r.nodes) { tot += I.D[prev * I.N + c]; prev = c; } tot += I.D[prev * I.N + I.n + r.d]; }
+    return tot;
+  }
   for (const r of sol.routes) { let t = 0, prev = I.n + r.d; for (const c of r.nodes) { t += I.D[prev * I.N + c]; tot += t; prev = c; } }
   return tot;
 }
@@ -160,4 +165,13 @@ function run(I, method, seconds, seed, opts) {
     iters: S.iter, planned: iters, seconds: S.seconds, wall: (Date.now() - t0) / 1000, hist: S.hist, stats: S.stats };
 }
 
-module.exports = { V, ROOT, catalogue, problems, load, toFile, solText, fromFile, objective, run, parseCsv };
+/* reference value of the classic CVRP, from the COMMENT line of a CVRPLIB file ("Optimal value: 784", "Best value: ..", or a bare number) */
+function cvrpTarget(row) {
+  if (formatOf(row.file) !== 'vrplib') return null;
+  const m = /^COMMENT\s*:\s*(.*)$/mi.exec(fs.readFileSync(path.join(ROOT, row.file), 'latin1')); if (!m) return null;
+  const v = /(?:Optimal|Best)\s+value\s*:\s*([0-9.]+)/i.exec(m[1]) || /^\s*([0-9]+(?:\.[0-9]+)?)\s*$/.exec(m[1]);
+  if (!v) return null;
+  return { value: +v[1], optimal: /Optimal/i.test(m[1]) };
+}
+
+module.exports = { V, ROOT, cvrpTarget, catalogue, problems, load, toFile, solText, fromFile, objective, run, parseCsv };
