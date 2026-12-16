@@ -79,6 +79,7 @@ per iteration.
 mkdir -p cpp/build
 g++ -O2 -std=c++17 -o cpp/build/sisr cpp/sisr.cpp          # sisr.exe on Windows
 g++ -O2 -std=c++17 -o cpp/build/alns cpp/alns.cpp
+g++ -O2 -std=c++17 -shared -static -o cpp/build/pricer.dll cpp/pricer.cpp     # Linux: -shared -fPIC -o cpp/build/libpricer.so
 node engine/cpp.js CMT1 --seconds 5 --program alns
 node scripts/run_benchmark.cjs --instances GWKC --methods sisr-cpp,alns-cpp --seconds 20 --jobs 5 --out results/x
 ```
@@ -98,7 +99,7 @@ the case of one type.
 | `data/mixed/instances_mixed.csv` | Mixed-fleet versions of the single-depot instances with coordinates: benchmark file plus a fleet text `name:capacity:speed:count;...`. Rule AB1: half of the K vehicles (rounded down) are vans with 5/8 of the capacity and speed 2, the others trucks with 3/2 of the capacity and speed 1. Built by `scripts/build_mixed_instances.py`. |
 | `engine/` | A vehicle type is handled as a depot at the place of the real depot, with its own capacity and number of vehicles; the cost of its routes is multiplied by 1 / speed (`I.w`), also in the O(1) move evaluation. `ccvrp.js`: `loadMixed`, `parseFleet`. |
 | `src/ccvrp/mixed.py` | Independent checker of mixed-fleet solutions (one route per line: `<type> 0 c1 c2 ...`). |
-| `scripts/solve_mixed_exact.py` | Reference values by branch-and-price, started from the best heuristic solution (upper bound and columns). It uses the branch-and-price prototype `src/ccvrp_mixed_fleet_bp.py` (by Alperen, unchanged) and needs NumPy and SciPy. |
+| `scripts/solve_mixed_exact.py` | Reference values by branch-and-price, started from the best heuristic solution (upper bound and columns). It uses the branch-and-price prototype `src/ccvrp_mixed_fleet_bp.py` (by Alperen, unchanged); its pricing step, where 95 to 99 % of the time goes, runs in C++ when `cpp/pricer.cpp` has been built (`src/ccvrp/fast_pricer.py`; equal results on every pricing call of `tests/pricer_cpp.py`). It needs NumPy and SciPy. |
 
 ```
 python scripts/build_mixed_instances.py

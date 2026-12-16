@@ -1,0 +1,11 @@
+9 instances, time limit 300 s, 3 processes, C++ pricer, warm start from C:\Users\michele.cedolin\OneDrive - Al-Arabia Educational Enterprises Company\Desktop\CCVRP\results\mixed_small
+  E-n22-k4       n= 21  optimal    UB     664.0000  LB     664.0000  warm     664.0000  nodes   11  0.6 s
+  E-n23-k3       n= 22  optimal    UB    1182.0000  LB    1182.0000  warm    1182.0000  nodes   15  45.1 s
+  P-n16-k8       n= 15  optimal    UB     288.0000  LB     288.0000  warm     288.0000  nodes    1  0.0 s
+  P-n19-k2       n= 18  optimal    UB     666.5000  LB     666.5000  warm     666.5000  nodes    1  2.4 s
+  P-n20-k2       n= 19  time limit UB     771.5000  LB     770.2500  warm     771.5000  nodes    6  300.0 s
+  P-n21-k2       n= 20  optimal    UB     757.5000  LB     757.5000  warm     757.5000  nodes    1  230.4 s
+  P-n22-k2       n= 21  time limit UB     814.5000  LB               warm     814.5000  nodes    1  300.0 s
+  P-n22-k8       n= 21  optimal    UB     479.0000  LB     479.0000  warm     479.0000  nodes    1  0.1 s
+  P-n23-k8       n= 22  optimal    UB     433.5000  LB     433.5000  warm     433.5000  nodes    1  0.1 s
+catalogue updated: C:\Users\michele.cedolin\OneDrive - Al-Arabia Educational Enterprises Company\Desktop\CCVRP\data\mixed\instances_mixed.csv
