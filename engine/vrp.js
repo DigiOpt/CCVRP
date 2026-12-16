@@ -1286,7 +1286,53 @@
         startCache.set(key, copySol(S.best)); return { sol: copySol(S.best), repaired: true };
       }
     }
+    const packed = packStart(I);                                    // very tight capacity: pack the vehicles first, then order the routes
+    if (packed) { if (startCache.size > 8) startCache.clear(); startCache.set(key, copySol(packed)); return { sol: packed, repaired: true }; }
     return { sol: init, repaired: false };
+  }
+  /* A start solution for instances whose capacity is so tight that the constructions and the repair above use one vehicle too many
+   * (P-n55-k15: demand 1042, 15 vehicles of 70).  The customers are packed into the vehicles as a bin-packing problem: randomised
+   * best-fit decreasing, then moves and swaps between vehicles that reduce the total overload; the vehicles are the largest ones
+   * allowed by the fleet limits.  Each vehicle then visits its customers by nearest neighbour from its depot.  Returns null if no
+   * packing is found.  Deterministic (own random generator). */
+  function packStart(I) {
+    const n = I.n, K = totalK(I), bins = [];
+    for (let d = 0; d < I.t; d++) for (let k = 0; k < Math.min(I.fleet[d], isFinite(K) ? K : n, n); k++) bins.push(d);
+    bins.sort((a, b) => I.Q[b] - I.Q[a]); if (isFinite(K)) bins.length = Math.min(bins.length, K);
+    const B = bins.length, rand = mulberry32(24680), cap = bins.map(d => I.Q[d]);
+    for (let attempt = 0; attempt < 400; attempt++) {
+      const order = []; for (let c = 0; c < n; c++) order.push(c);
+      const key = order.map(c => I.dem[c] * (attempt ? 0.85 + 0.3 * rand() : 1)); order.sort((a, b) => key[b] - key[a]);
+      const load = new Array(B).fill(0), of = new Int32Array(n);
+      for (const c of order) {                                       // best fit; if nothing fits, the vehicle with the most room
+        let b = -1, room = Infinity, w = 0;
+        for (let k = 0; k < B; k++) { const r = cap[k] - load[k] - I.dem[c]; if (r >= -EPS && r < room) { room = r; b = k; } if (cap[k] - load[k] > cap[w] - load[w]) w = k; }
+        if (b < 0) b = w; of[c] = b; load[b] += I.dem[c];
+      }
+      const over = k => Math.max(0, load[k] - cap[k]); let tot = 0; for (let k = 0; k < B; k++) tot += over(k);
+      for (let step = 0; tot > EPS && step < 20000; step++) {        // moves and swaps that reduce the total overload (ties accepted)
+        const a = Math.floor(rand() * n), ka = of[a], qa = I.dem[a];
+        if (rand() < 0.3) {
+          const kb = Math.floor(rand() * B); if (kb === ka) continue;
+          const d = Math.max(0, load[ka] - qa - cap[ka]) + Math.max(0, load[kb] + qa - cap[kb]) - over(ka) - over(kb);
+          if (d <= EPS) { load[ka] -= qa; load[kb] += qa; of[a] = kb; tot += d; }
+        } else {
+          const b = Math.floor(rand() * n), kb = of[b], qb = I.dem[b]; if (kb === ka) continue;
+          const d = Math.max(0, load[ka] - qa + qb - cap[ka]) + Math.max(0, load[kb] + qa - qb - cap[kb]) - over(ka) - over(kb);
+          if (d <= EPS) { load[ka] += qb - qa; load[kb] += qa - qb; of[a] = kb; of[b] = ka; tot += d; }
+        }
+      }
+      if (tot > EPS) continue;
+      const routes = [];
+      for (let k = 0; k < B; k++) {
+        const left = []; for (let c = 0; c < n; c++) if (of[c] === k) left.push(c); if (!left.length) continue;
+        const nodes = []; let prev = n + bins[k];
+        while (left.length) { let bi = 0; for (let i = 1; i < left.length; i++) if (I.D[prev * I.N + left[i]] < I.D[prev * I.N + left[bi]]) bi = i; prev = left[bi]; nodes.push(prev); left.splice(bi, 1); }
+        routes.push({ d: bins[k], nodes });
+      }
+      const sol = orient(I, { routes }); if (!violations(I, sol).length) return sol;
+    }
+    return null;
   }
 
   function createJob(I, cfg) {
