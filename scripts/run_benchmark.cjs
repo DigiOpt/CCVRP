@@ -27,8 +27,8 @@ if (process.argv[2] === '--worker') {
       const r = problemsOf(t.objective).find(p => p.key === t.key);
       if (!cache.has(t.key)) { cache.clear(); cache.set(t.key, t.objective === 'mixed' ? C.loadMixed(r, r.fleet) : C.load(r, { objective: t.objective })); }
       const I = cache.get(t.key), o = t.iters ? { iters: t.iters } : undefined;
-      const cpp = /^(sisr|alns)-cpp$/.exec(t.method);                    // sisr-cpp, alns-cpp: the programs of cpp/
-      const x = cpp ? require('../engine/cpp.js').run(I, t.seconds, t.seed, Object.assign({ program: cpp[1] }, o)) : C.run(I, t.method, t.seconds, t.seed, o);
+      const cpp = /^(.+)-cpp$/.exec(t.method), own = cpp && (cpp[1] === 'sisr' || cpp[1] === 'alns');     // sisr-cpp, alns-cpp: their own programs of cpp/; <method>-cpp: cpp/ccvrp.cpp
+      const x = cpp ? require('../engine/cpp.js').run(I, t.seconds, t.seed, Object.assign(own ? { program: cpp[1] } : { program: 'ccvrp', method: cpp[1] }, o)) : C.run(I, t.method, t.seconds, t.seed, o);
       process.send({ t, ok: true, cost: x.cost, feasible: !x.violations.length, violation: x.violations[0] || '', routes: x.routes, startCost: x.startCost, startFeasible: x.startFeasible,
         startRepaired: x.startRepaired, iters: x.iters, planned: x.planned, seconds: x.seconds, wall: x.wall, timeToBest: x.hist[x.hist.length - 1][2] / 1000, sol: C.solText(I, x.sol) });
     } catch (e) { process.send({ t, ok: false, error: String(e && e.stack || e).split('\n').slice(0, 3).join(' | ') }); }

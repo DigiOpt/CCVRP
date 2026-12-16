@@ -47,7 +47,7 @@ jobs:
       - name: machine
         run: lscpu | grep -E 'Model name|^CPU\(s\)' ; free -g | head -2
       - name: build the C++ programs
-        run: mkdir -p cpp/build && for p in sisr alns; do g++ -O2 -std=c++17 -o cpp/build/$p cpp/$p.cpp; done
+        run: mkdir -p cpp/build && for p in sisr alns ccvrp; do g++ -O2 -std=c++17 -o cpp/build/$p cpp/$p.cpp; done
       - name: run shard ${{ matrix.shard }}
         run: |
           ARGS=$(node scripts/experiment.cjs args experiments/current.json)

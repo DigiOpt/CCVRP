@@ -69,19 +69,21 @@ routes (`I.slowEval = true` switches back, for comparison). The random single mo
 
 ## C++
 
-`cpp/sisr.cpp` and `cpp/alns.cpp` are ports of the methods `sisr` and `alns-f` of the engine (same random generator and order of
-draws; `alns-f` with its tuned parameters). They read the engine's own view of a problem, written by `engine/cpp.js`, so they cover
-CCVRP, MDCCVRP and the mixed fleet without file parsers. With the same seed and number of iterations each returned the same
-solution value as the JavaScript engine in 16 of 16 trials (classic, multi-depot and mixed-fleet problems), 3 to 4 times faster
-per iteration.
+The five methods of the study exist in C++: `cpp/sisr.cpp` (`sisr`), `cpp/alns.cpp` (`alns-f`) and `cpp/ccvrp.cpp` with `cpp/core.hpp`
+(`vns-f`, `brkga-f`, `de-f`; local search with O(1) move evaluation, SWAP*, split, random-key decoder). They are ports of the
+engine's methods with the same random generator, order of draws and parameters. They read the engine's own view of a problem, written by `engine/cpp.js`, so they cover
+CCVRP, MDCCVRP and the mixed fleet without file parsers. With the same seed and number of iterations each returns the same
+solution value as the JavaScript engine (`node tests/cpp_methods.cjs`: 54 of 54 trials for the three methods of `ccvrp`; 16 of 16
+for `sisr` and for `alns-f`; classic, multi-depot and mixed-fleet problems), 3 to 5 times faster per iteration.
 
 ```
 mkdir -p cpp/build
 g++ -O2 -std=c++17 -o cpp/build/sisr cpp/sisr.cpp          # sisr.exe on Windows
 g++ -O2 -std=c++17 -o cpp/build/alns cpp/alns.cpp
+g++ -O2 -std=c++17 -o cpp/build/ccvrp cpp/ccvrp.cpp        # ccvrp --list shows its methods
 g++ -O2 -std=c++17 -shared -static -o cpp/build/pricer.dll cpp/pricer.cpp     # Linux: -shared -fPIC -o cpp/build/libpricer.so
 node engine/cpp.js CMT1 --seconds 5 --program alns
-node scripts/run_benchmark.cjs --instances GWKC --methods sisr-cpp,alns-cpp --seconds 20 --jobs 5 --out results/x
+node scripts/run_benchmark.cjs --instances GWKC --methods sisr-cpp,alns-cpp,vns-f-cpp,brkga-f-cpp,de-f-cpp --seconds 20 --jobs 5 --out results/x
 ```
 
 `results/cpp_sisr` and `results/cpp_alns`: the C++ and the JavaScript program with the same time budgets on the same machine, one
