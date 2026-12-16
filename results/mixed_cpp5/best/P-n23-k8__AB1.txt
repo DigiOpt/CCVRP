@@ -1,0 +1,8 @@
+van 0 1 15 11
+truck 0 16 4 12
+van 0 22 9 13
+truck 0 2 8
+van 0 10 3
+truck 0 21 20 5 14
+truck 0 6 7 17
+van 0 18 19
