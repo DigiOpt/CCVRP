@@ -46,6 +46,8 @@ jobs:
         with: { node-version: 22 }
       - name: machine
         run: lscpu | grep -E 'Model name|^CPU\(s\)' ; free -g | head -2
+      - name: build the C++ programs
+        run: mkdir -p cpp/build && g++ -O2 -std=c++17 -o cpp/build/sisr cpp/sisr.cpp
       - name: run shard ${{ matrix.shard }}
         run: |
           ARGS=$(node scripts/experiment.cjs args experiments/current.json)

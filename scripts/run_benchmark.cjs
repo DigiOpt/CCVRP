@@ -26,7 +26,8 @@ if (process.argv[2] === '--worker') {
     try {
       const r = problemsOf(t.objective).find(p => p.key === t.key);
       if (!cache.has(t.key)) { cache.clear(); cache.set(t.key, t.objective === 'mixed' ? C.loadMixed(r, r.fleet) : C.load(r, { objective: t.objective })); }
-      const I = cache.get(t.key), x = C.run(I, t.method, t.seconds, t.seed, t.iters ? { iters: t.iters } : undefined);
+      const I = cache.get(t.key), o = t.iters ? { iters: t.iters } : undefined;
+      const x = t.method === 'sisr-cpp' ? require('../engine/cpp.js').run(I, t.seconds, t.seed, o) : C.run(I, t.method, t.seconds, t.seed, o);   // sisr-cpp: cpp/sisr.cpp
       process.send({ t, ok: true, cost: x.cost, feasible: !x.violations.length, violation: x.violations[0] || '', routes: x.routes, startCost: x.startCost, startFeasible: x.startFeasible,
         startRepaired: x.startRepaired, iters: x.iters, planned: x.planned, seconds: x.seconds, wall: x.wall, timeToBest: x.hist[x.hist.length - 1][2] / 1000, sol: C.solText(I, x.sol) });
     } catch (e) { process.send({ t, ok: false, error: String(e && e.stack || e).split('\n').slice(0, 3).join(' | ') }); }

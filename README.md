@@ -67,6 +67,22 @@ per-route prefix tables instead of O(L²) tables. It examines 7 to 17 times as m
 routes (`I.slowEval = true` switches back, for comparison). The random single moves of the annealing-type methods
 (SA, TA, RTR) are still evaluated by rebuilding the routes.
 
+## C++
+
+`cpp/sisr.cpp` is a line-by-line port of the method `sisr` of the engine (same random generator and order of draws). It reads the
+engine's own view of a problem, written by `engine/cpp.js`, so it covers CCVRP, MDCCVRP and the mixed fleet without file parsers.
+With the same seed and number of iterations it returned the same solution value as the JavaScript engine in 16 of 16 trials
+(classic, multi-depot and mixed-fleet problems), 3 to 3.7 times faster per iteration.
+
+```
+g++ -O2 -std=c++17 -o cpp/build/sisr cpp/sisr.cpp          # sisr.exe on Windows
+node engine/cpp.js CMT1 --seconds 5
+node scripts/run_benchmark.cjs --instances GWKC --methods sisr-cpp --seconds 20 --jobs 5 --out results/x
+```
+
+`results/cpp_sisr`: `sisr-cpp` and `sisr` with the same time budgets on the same machine, one seed (mean gap to the reference:
+GWKC 0.17 % against 0.41 %, L 1.48 % against 1.87 %).
+
 ## Mixed fleet (vehicle types with their own capacity and speed)
 
 A variant under study: the fleet consists of several vehicle types; type k has capacity Q_k, speed s_k and m_k vehicles, a vehicle
