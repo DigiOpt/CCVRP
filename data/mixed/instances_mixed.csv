@@ -1,18 +1,18 @@
 set,instance,rule,file,n_customers,distances,base_K,base_Q,fleet,total_demand,total_capacity,reference,reference_status,lower_bound,reference_source
-A,A-n32-k5,AB1,data/ccvrp/small/A/A-n32-k5.vrp,31,euclidean_rounded,5,100,van:63:2:2;truck:150:1:3,410,576,,,,
-A,A-n33-k5,AB1,data/ccvrp/small/A/A-n33-k5.vrp,32,euclidean_rounded,5,100,van:63:2:2;truck:150:1:3,446,576,,,,
-A,A-n33-k6,AB1,data/ccvrp/small/A/A-n33-k6.vrp,32,euclidean_rounded,6,100,van:63:2:3;truck:150:1:3,541,639,,,,
-A,A-n34-k5,AB1,data/ccvrp/small/A/A-n34-k5.vrp,33,euclidean_rounded,5,100,van:63:2:2;truck:150:1:3,460,576,,,,
-A,A-n36-k5,AB1,data/ccvrp/small/A/A-n36-k5.vrp,35,euclidean_rounded,5,100,van:63:2:2;truck:150:1:3,442,576,,,,
-A,A-n37-k5,AB1,data/ccvrp/small/A/A-n37-k5.vrp,36,euclidean_rounded,5,100,van:63:2:2;truck:150:1:3,407,576,,,,
-A,A-n37-k6,AB1,data/ccvrp/small/A/A-n37-k6.vrp,36,euclidean_rounded,6,100,van:63:2:3;truck:150:1:3,570,639,,,,
-A,A-n38-k5,AB1,data/ccvrp/small/A/A-n38-k5.vrp,37,euclidean_rounded,5,100,van:63:2:2;truck:150:1:3,481,576,,,,
-A,A-n39-k5,AB1,data/ccvrp/small/A/A-n39-k5.vrp,38,euclidean_rounded,5,100,van:63:2:2;truck:150:1:3,475,576,,,,
-A,A-n39-k6,AB1,data/ccvrp/small/A/A-n39-k6.vrp,38,euclidean_rounded,6,100,van:63:2:3;truck:150:1:3,526,639,,,,
-A,A-n44-k6,AB1,data/ccvrp/small/A/A-n44-k6.vrp,43,euclidean_rounded,6,100,van:63:2:3;truck:150:1:3,570,639,,,,
-A,A-n45-k6,AB1,data/ccvrp/small/A/A-n45-k6.vrp,44,euclidean_rounded,6,100,van:63:2:3;truck:150:1:3,593,639,,,,
-A,A-n45-k7,AB1,data/ccvrp/small/A/A-n45-k7.vrp,44,euclidean_rounded,7,100,van:63:2:3;truck:150:1:4,634,789,,,,
-A,A-n46-k7,AB1,data/ccvrp/small/A/A-n46-k7.vrp,45,euclidean_rounded,7,100,van:63:2:3;truck:150:1:4,603,789,,,,
+A,A-n32-k5,AB1,data/ccvrp/small/A/A-n32-k5.vrp,31,euclidean_rounded,5,100,van:63:2:2;truck:150:1:3,410,576,1648.0000,optimal,1648.0000,"branch-and-price (src/ccvrp_mixed_fleet_bp.py, C++ pricer), warm start from the heuristics"
+A,A-n33-k5,AB1,data/ccvrp/small/A/A-n33-k5.vrp,32,euclidean_rounded,5,100,van:63:2:2;truck:150:1:3,446,576,1364.5000,optimal,1364.5000,"branch-and-price (src/ccvrp_mixed_fleet_bp.py, C++ pricer), warm start from the heuristics"
+A,A-n33-k6,AB1,data/ccvrp/small/A/A-n33-k6.vrp,32,euclidean_rounded,6,100,van:63:2:3;truck:150:1:3,541,639,1181.0000,optimal,1181.0000,"branch-and-price (src/ccvrp_mixed_fleet_bp.py, C++ pricer), warm start from the heuristics"
+A,A-n34-k5,AB1,data/ccvrp/small/A/A-n34-k5.vrp,33,euclidean_rounded,5,100,van:63:2:2;truck:150:1:3,460,576,1739.0000,optimal,1739.0000,"branch-and-price (src/ccvrp_mixed_fleet_bp.py, C++ pricer), warm start from the heuristics"
+A,A-n36-k5,AB1,data/ccvrp/small/A/A-n36-k5.vrp,35,euclidean_rounded,5,100,van:63:2:2;truck:150:1:3,442,576,1778.0000,optimal,1778.0000,"branch-and-price (src/ccvrp_mixed_fleet_bp.py, C++ pricer), warm start from the heuristics"
+A,A-n37-k5,AB1,data/ccvrp/small/A/A-n37-k5.vrp,36,euclidean_rounded,5,100,van:63:2:2;truck:150:1:3,407,576,1477.0000,best_known,1446.0000,"branch-and-price (src/ccvrp_mixed_fleet_bp.py, C++ pricer), warm start from the heuristics"
+A,A-n37-k6,AB1,data/ccvrp/small/A/A-n37-k6.vrp,36,euclidean_rounded,6,100,van:63:2:3;truck:150:1:3,570,639,1663.5000,optimal,1663.5000,"branch-and-price (src/ccvrp_mixed_fleet_bp.py, C++ pricer), warm start from the heuristics"
+A,A-n38-k5,AB1,data/ccvrp/small/A/A-n38-k5.vrp,37,euclidean_rounded,5,100,van:63:2:2;truck:150:1:3,481,576,1688.0000,optimal,1688.0000,"branch-and-price (src/ccvrp_mixed_fleet_bp.py, C++ pricer), warm start from the heuristics"
+A,A-n39-k5,AB1,data/ccvrp/small/A/A-n39-k5.vrp,38,euclidean_rounded,5,100,van:63:2:2;truck:150:1:3,475,576,1811.0000,best_known,1786.6176,"branch-and-price (src/ccvrp_mixed_fleet_bp.py, C++ pricer), warm start from the heuristics"
+A,A-n39-k6,AB1,data/ccvrp/small/A/A-n39-k6.vrp,38,euclidean_rounded,6,100,van:63:2:3;truck:150:1:3,526,639,1626.0000,optimal,1626.0000,"branch-and-price (src/ccvrp_mixed_fleet_bp.py, C++ pricer), warm start from the heuristics"
+A,A-n44-k6,AB1,data/ccvrp/small/A/A-n44-k6.vrp,43,euclidean_rounded,6,100,van:63:2:3;truck:150:1:3,570,639,1990.0000,optimal,1990.0000,"branch-and-price (src/ccvrp_mixed_fleet_bp.py, C++ pricer), warm start from the heuristics"
+A,A-n45-k6,AB1,data/ccvrp/small/A/A-n45-k6.vrp,44,euclidean_rounded,6,100,van:63:2:3;truck:150:1:3,593,639,2169.0000,best_known,2154.4756,"branch-and-price (src/ccvrp_mixed_fleet_bp.py, C++ pricer), warm start from the heuristics"
+A,A-n45-k7,AB1,data/ccvrp/small/A/A-n45-k7.vrp,44,euclidean_rounded,7,100,van:63:2:3;truck:150:1:4,634,789,2229.5000,best_known,2222.4637,"branch-and-price (src/ccvrp_mixed_fleet_bp.py, C++ pricer), warm start from the heuristics"
+A,A-n46-k7,AB1,data/ccvrp/small/A/A-n46-k7.vrp,45,euclidean_rounded,7,100,van:63:2:3;truck:150:1:4,603,789,1863.5000,best_known,1851.7580,"branch-and-price (src/ccvrp_mixed_fleet_bp.py, C++ pricer), warm start from the heuristics"
 A,A-n48-k7,AB1,data/ccvrp/small/A/A-n48-k7.vrp,47,euclidean_rounded,7,100,van:63:2:3;truck:150:1:4,626,789,,,,
 A,A-n53-k7,AB1,data/ccvrp/small/A/A-n53-k7.vrp,52,euclidean_rounded,7,100,van:63:2:3;truck:150:1:4,664,789,,,,
 A,A-n54-k7,AB1,data/ccvrp/small/A/A-n54-k7.vrp,53,euclidean_rounded,7,100,van:63:2:3;truck:150:1:4,669,789,,,,
@@ -26,16 +26,16 @@ A,A-n64-k9,AB1,data/ccvrp/small/A/A-n64-k9.vrp,63,euclidean_rounded,9,100,van:63
 A,A-n65-k9,AB1,data/ccvrp/small/A/A-n65-k9.vrp,64,euclidean_rounded,9,100,van:63:2:4;truck:150:1:5,877,1002,,,,
 A,A-n69-k9,AB1,data/ccvrp/small/A/A-n69-k9.vrp,68,euclidean_rounded,9,100,van:63:2:4;truck:150:1:5,845,1002,,,,
 A,A-n80-k10,AB1,data/ccvrp/small/A/A-n80-k10.vrp,79,euclidean_rounded,10,100,van:63:2:5;truck:150:1:5,942,1065,,,,
-B,B-n31-k5,AB1,data/ccvrp/small/B/B-n31-k5.vrp,30,euclidean_rounded,5,100,van:63:2:2;truck:150:1:3,412,576,,,,
-B,B-n34-k5,AB1,data/ccvrp/small/B/B-n34-k5.vrp,33,euclidean_rounded,5,100,van:63:2:2;truck:150:1:3,457,576,,,,
-B,B-n35-k5,AB1,data/ccvrp/small/B/B-n35-k5.vrp,34,euclidean_rounded,5,100,van:63:2:2;truck:150:1:3,437,576,,,,
-B,B-n38-k6,AB1,data/ccvrp/small/B/B-n38-k6.vrp,37,euclidean_rounded,6,100,van:63:2:3;truck:150:1:3,512,639,,,,
-B,B-n39-k5,AB1,data/ccvrp/small/B/B-n39-k5.vrp,38,euclidean_rounded,5,100,van:63:2:2;truck:150:1:3,440,576,,,,
-B,B-n41-k6,AB1,data/ccvrp/small/B/B-n41-k6.vrp,40,euclidean_rounded,6,100,van:63:2:3;truck:150:1:3,567,639,,,,
-B,B-n43-k6,AB1,data/ccvrp/small/B/B-n43-k6.vrp,42,euclidean_rounded,6,100,van:63:2:3;truck:150:1:3,521,639,,,,
-B,B-n44-k7,AB1,data/ccvrp/small/B/B-n44-k7.vrp,43,euclidean_rounded,7,100,van:63:2:3;truck:150:1:4,641,789,,,,
-B,B-n45-k5,AB1,data/ccvrp/small/B/B-n45-k5.vrp,44,euclidean_rounded,5,100,van:63:2:2;truck:150:1:3,486,576,,,,
-B,B-n45-k6,AB1,data/ccvrp/small/B/B-n45-k6.vrp,44,euclidean_rounded,6,100,van:63:2:3;truck:150:1:3,592,639,,,,
+B,B-n31-k5,AB1,data/ccvrp/small/B/B-n31-k5.vrp,30,euclidean_rounded,5,100,van:63:2:2;truck:150:1:3,412,576,1443.5000,optimal,1443.5000,"branch-and-price (src/ccvrp_mixed_fleet_bp.py, C++ pricer), warm start from the heuristics"
+B,B-n34-k5,AB1,data/ccvrp/small/B/B-n34-k5.vrp,33,euclidean_rounded,5,100,van:63:2:2;truck:150:1:3,457,576,1699.0000,best_known,1682.3000,"branch-and-price (src/ccvrp_mixed_fleet_bp.py, C++ pricer), warm start from the heuristics"
+B,B-n35-k5,AB1,data/ccvrp/small/B/B-n35-k5.vrp,34,euclidean_rounded,5,100,van:63:2:2;truck:150:1:3,437,576,2189.0000,optimal,2189.0000,"branch-and-price (src/ccvrp_mixed_fleet_bp.py, C++ pricer), warm start from the heuristics"
+B,B-n38-k6,AB1,data/ccvrp/small/B/B-n38-k6.vrp,37,euclidean_rounded,6,100,van:63:2:3;truck:150:1:3,512,639,1538.0000,optimal,1538.0000,"branch-and-price (src/ccvrp_mixed_fleet_bp.py, C++ pricer), warm start from the heuristics"
+B,B-n39-k5,AB1,data/ccvrp/small/B/B-n39-k5.vrp,38,euclidean_rounded,5,100,van:63:2:2;truck:150:1:3,440,576,1374.0000,best_known,1341.2500,"branch-and-price (src/ccvrp_mixed_fleet_bp.py, C++ pricer), warm start from the heuristics"
+B,B-n41-k6,AB1,data/ccvrp/small/B/B-n41-k6.vrp,40,euclidean_rounded,6,100,van:63:2:3;truck:150:1:3,567,639,1809.0000,optimal,1809.0000,"branch-and-price (src/ccvrp_mixed_fleet_bp.py, C++ pricer), warm start from the heuristics"
+B,B-n43-k6,AB1,data/ccvrp/small/B/B-n43-k6.vrp,42,euclidean_rounded,6,100,van:63:2:3;truck:150:1:3,521,639,1575.0000,best_known,1563.5612,"branch-and-price (src/ccvrp_mixed_fleet_bp.py, C++ pricer), warm start from the heuristics"
+B,B-n44-k7,AB1,data/ccvrp/small/B/B-n44-k7.vrp,43,euclidean_rounded,7,100,van:63:2:3;truck:150:1:4,641,789,1707.5000,optimal,1707.5000,"branch-and-price (src/ccvrp_mixed_fleet_bp.py, C++ pricer), warm start from the heuristics"
+B,B-n45-k5,AB1,data/ccvrp/small/B/B-n45-k5.vrp,44,euclidean_rounded,5,100,van:63:2:2;truck:150:1:3,486,576,1857.5000,best_known,,"branch-and-price (src/ccvrp_mixed_fleet_bp.py, C++ pricer), warm start from the heuristics"
+B,B-n45-k6,AB1,data/ccvrp/small/B/B-n45-k6.vrp,44,euclidean_rounded,6,100,van:63:2:3;truck:150:1:3,592,639,1537.5000,best_known,1531.4688,"branch-and-price (src/ccvrp_mixed_fleet_bp.py, C++ pricer), warm start from the heuristics"
 B,B-n50-k7,AB1,data/ccvrp/small/B/B-n50-k7.vrp,49,euclidean_rounded,7,100,van:63:2:3;truck:150:1:4,609,789,,,,
 B,B-n50-k8,AB1,data/ccvrp/small/B/B-n50-k8.vrp,49,euclidean_rounded,8,100,van:63:2:4;truck:150:1:4,735,852,,,,
 B,B-n51-k7,AB1,data/ccvrp/small/B/B-n51-k7.vrp,50,euclidean_rounded,7,100,van:63:2:3;truck:150:1:4,684,789,,,,
@@ -51,8 +51,8 @@ B,B-n68-k9,AB1,data/ccvrp/small/B/B-n68-k9.vrp,67,euclidean_rounded,9,100,van:63
 B,B-n78-k10,AB1,data/ccvrp/small/B/B-n78-k10.vrp,77,euclidean_rounded,10,100,van:63:2:5;truck:150:1:5,937,1065,,,,
 E,E-n22-k4,AB1,data/ccvrp/small/E/E-n22-k4.vrp,21,euclidean_rounded,4,6000,van:3750:2:2;truck:9000:1:2,22500,25500,664.0000,optimal,664.0000,"branch-and-price (src/ccvrp_mixed_fleet_bp.py), warm start from the heuristics"
 E,E-n23-k3,AB1,data/ccvrp/small/E/E-n23-k3.vrp,22,euclidean_rounded,3,4500,van:2813:2:1;truck:6750:1:2,10189,16313,1182.0000,optimal,1182.0000,"branch-and-price (src/ccvrp_mixed_fleet_bp.py, C++ pricer), warm start from the heuristics"
-E,E-n30-k3,AB1,data/ccvrp/small/E/E-n30-k3.vrp,29,euclidean_rounded,3,4500,van:2813:2:1;truck:6750:1:2,12750,16313,,,,
-E,E-n33-k4,AB1,data/ccvrp/small/E/E-n33-k4.vrp,32,euclidean_rounded,4,8000,van:5000:2:2;truck:12000:1:2,29370,34000,,,,
+E,E-n30-k3,AB1,data/ccvrp/small/E/E-n30-k3.vrp,29,euclidean_rounded,3,4500,van:2813:2:1;truck:6750:1:2,12750,16313,1526.5000,best_known,,"branch-and-price (src/ccvrp_mixed_fleet_bp.py, C++ pricer), warm start from the heuristics"
+E,E-n33-k4,AB1,data/ccvrp/small/E/E-n33-k4.vrp,32,euclidean_rounded,4,8000,van:5000:2:2;truck:12000:1:2,29370,34000,2012.0000,best_known,,"branch-and-price (src/ccvrp_mixed_fleet_bp.py, C++ pricer), warm start from the heuristics"
 E,E-n51-k5,AB1,data/ccvrp/small/E/E-n51-k5.vrp,50,euclidean_rounded,5,160,van:100:2:2;truck:240:1:3,777,920,,,,
 E,E-n76-k10,AB1,data/ccvrp/small/E/E-n76-k10.vrp,75,euclidean_rounded,10,140,van:88:2:5;truck:210:1:5,1364,1490,,,,
 E,E-n76-k14,AB1,data/ccvrp/small/E/E-n76-k14.vrp,75,euclidean_rounded,14,100,van:63:2:7;truck:150:1:7,1364,1491,,,,
@@ -60,7 +60,7 @@ E,E-n76-k7,AB1,data/ccvrp/small/E/E-n76-k7.vrp,75,euclidean_rounded,7,220,van:13
 E,E-n76-k8,AB1,data/ccvrp/small/E/E-n76-k8.vrp,75,euclidean_rounded,8,180,van:113:2:4;truck:270:1:4,1364,1532,,,,
 E,E-n101-k14,AB1,data/ccvrp/small/E/E-n101-k14.vrp,100,euclidean_rounded,14,112,van:70:2:7;truck:168:1:7,1458,1666,,,,
 E,E-n101-k8,AB1,data/ccvrp/small/E/E-n101-k8.vrp,100,euclidean_rounded,8,200,van:125:2:4;truck:300:1:4,1458,1700,,,,
-F,F-n45-k4,AB1,data/ccvrp/small/F/F-n45-k4.vrp,44,euclidean_rounded,4,2010,van:1256:2:2;truck:3015:1:2,7220,8542,,,,
+F,F-n45-k4,AB1,data/ccvrp/small/F/F-n45-k4.vrp,44,euclidean_rounded,4,2010,van:1256:2:2;truck:3015:1:2,7220,8542,1706.5000,best_known,,"branch-and-price (src/ccvrp_mixed_fleet_bp.py, C++ pricer), warm start from the heuristics"
 F,F-n72-k4,AB1,data/ccvrp/small/F/F-n72-k4.vrp,71,euclidean_rounded,4,30000,van:18750:2:2;truck:45000:1:2,114840,127500,,,,
 F,F-n135-k7,AB1,data/ccvrp/small/F/F-n135-k7.vrp,134,euclidean_rounded,7,2210,van:1381:2:3;truck:3315:1:4,14620,17403,,,,
 M,M-n101-k10,AB1,data/ccvrp/small/M/M-n101-k10.vrp,100,euclidean_rounded,10,200,van:125:2:5;truck:300:1:5,1810,2125,,,,
@@ -75,8 +75,8 @@ P,P-n21-k2,AB1,data/ccvrp/small/P/P-n21-k2.vrp,20,euclidean_rounded,2,160,van:10
 P,P-n22-k2,AB1,data/ccvrp/small/P/P-n22-k2.vrp,21,euclidean_rounded,2,160,van:100:2:1;truck:240:1:1,308,340,814.5000,best_known,,"branch-and-price (src/ccvrp_mixed_fleet_bp.py), warm start from the heuristics"
 P,P-n22-k8,AB1,data/ccvrp/small/P/P-n22-k8.vrp,21,euclidean_rounded,8,3000,van:1875:2:4;truck:4500:1:4,22500,25500,479.0000,optimal,479.0000,"branch-and-price (src/ccvrp_mixed_fleet_bp.py), warm start from the heuristics"
 P,P-n23-k8,AB1,data/ccvrp/small/P/P-n23-k8.vrp,22,euclidean_rounded,8,40,van:25:2:4;truck:60:1:4,313,340,433.5000,optimal,433.5000,branch-and-price (src/ccvrp_mixed_fleet_bp.py)
-P,P-n40-k5,AB1,data/ccvrp/small/P/P-n40-k5.vrp,39,euclidean_rounded,5,140,van:88:2:2;truck:210:1:3,618,806,,,,
-P,P-n45-k5,AB1,data/ccvrp/small/P/P-n45-k5.vrp,44,euclidean_rounded,5,150,van:94:2:2;truck:225:1:3,692,863,,,,
+P,P-n40-k5,AB1,data/ccvrp/small/P/P-n40-k5.vrp,39,euclidean_rounded,5,140,van:88:2:2;truck:210:1:3,618,806,1267.0000,best_known,,"branch-and-price (src/ccvrp_mixed_fleet_bp.py, C++ pricer), warm start from the heuristics"
+P,P-n45-k5,AB1,data/ccvrp/small/P/P-n45-k5.vrp,44,euclidean_rounded,5,150,van:94:2:2;truck:225:1:3,692,863,1603.0000,best_known,,"branch-and-price (src/ccvrp_mixed_fleet_bp.py, C++ pricer), warm start from the heuristics"
 P,P-n50-k10,AB1,data/ccvrp/small/P/P-n50-k10.vrp,49,euclidean_rounded,10,100,van:63:2:5;truck:150:1:5,951,1065,,,,
 P,P-n50-k7,AB1,data/ccvrp/small/P/P-n50-k7.vrp,49,euclidean_rounded,7,150,van:94:2:3;truck:225:1:4,951,1182,,,,
 P,P-n50-k8,AB1,data/ccvrp/small/P/P-n50-k8.vrp,49,euclidean_rounded,8,120,van:75:2:4;truck:180:1:4,951,1020,,,,
