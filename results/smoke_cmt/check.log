@@ -1,0 +1,17 @@
+verified with src/ccvrp/io.py: 7 of 7 best solutions feasible and equal to runs.csv
+runs: 28, feasible: 28, infeasible or failed: 0
+
+      method          runs  mean_gap_pct   max_gap_pct     at_target  below_target    infeasible       gap_CMT
+        sisr             7          0.17          0.67             4             0             0          0.17
+      alns-f             7          0.49          1.34             2             0             0          0.49
+   scatter-f             7          0.86          1.50             0             0             0          0.86
+       vns-f             7          1.09          2.34             1             0             0          1.09
+
+       set     problem           n      depots           K      target  optimal_proved   best_cost  best_gap_pct  best_method  median_gap_pct  worst_gap_pct  methods_at_target    budget_s
+       CMT        CMT1          50           1           5   2230.3488           1   2230.3488        0.00      alns-f        0.67        1.13           1           5
+       CMT        CMT2          75           1          10   2391.6294           1   2391.6294       -0.00        sisr        0.99        1.28           1           5
+       CMT       CMT12         100           1          10   3558.9200           1   3558.9250        0.00       vns-f        0.04        0.18           1           5
+       CMT        CMT3         100           1           8   4045.4198           1   4045.4198       -0.00      alns-f        0.76        1.50           2           5
+       CMT       CMT11         120           1           7   7314.5500           1   7314.5537        0.00        sisr        1.13        2.34           1           5
+       CMT        CMT4         150           1          12   4987.5180           1   4987.5180       -0.00        sisr        0.43        1.88           1           5
+       CMT        CMT5         199           1          17   5806.0200           1   5834.9361        0.50        sisr        1.34        1.35           0           5
