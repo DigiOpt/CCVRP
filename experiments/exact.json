@@ -1,0 +1,7 @@
+{
+  "name": "mixed_exact_long",
+  "instances": ["B-n39-k5", "B-n43-k6", "E-n30-k3", "F-n45-k4", "P-n45-k5"],
+  "time_limit": 20000,
+  "ng": 8,
+  "warm": "mixed_cpp5"
+}

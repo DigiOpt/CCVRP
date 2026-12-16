@@ -1,0 +1,90 @@
+# Runs the branch-and-price (scripts/solve_mixed_exact.py, C++ pricer) on the instances listed in experiments/exact.json,
+# one job per instance on a GitHub-hosted runner (4 cores, 16 GB; a job may run for 6 hours, so time_limit is at most about 20000 s).
+# The warm start comes from results/<warm>/best on the branch ci-results.  The result lines, with the solution time, are committed
+# to the branch ci-results under results/<name>/.
+name: exact
+
+on:
+  push:
+    paths: ['experiments/exact.json']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      instances: ${{ steps.m.outputs.instances }}
+      name: ${{ steps.m.outputs.name }}
+      args: ${{ steps.m.outputs.args }}
+      warm: ${{ steps.m.outputs.warm }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: m
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, re
+          e = json.load(open("experiments/exact.json"))
+          ok = lambda s: re.fullmatch(r"[A-Za-z0-9_.-]+", str(s))
+          assert ok(e["name"]) and ok(e["warm"]) and all(ok(i) for i in e["instances"]) and len(e["instances"]) <= 40
+          print("instances=" + json.dumps(e["instances"]))
+          print("name=" + e["name"])
+          print("warm=" + e["warm"])
+          print("args=--time-limit %d --ng %d" % (int(e["time_limit"]), int(e.get("ng", 8))))
+          PY
+
+  solve:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      matrix:
+        instance: ${{ fromJson(needs.plan.outputs.instances) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: set up
+        run: |
+          pip install -q numpy scipy
+          mkdir -p cpp/build && g++ -O2 -std=c++17 -shared -fPIC -o cpp/build/libpricer.so cpp/pricer.cpp
+          git fetch -q --depth 1 origin ci-results
+          git archive FETCH_HEAD results/${{ needs.plan.outputs.warm }}/best | tar -x
+          lscpu | grep -E 'Model name|^CPU\(s\)'; free -g | head -2
+      - name: solve ${{ matrix.instance }}
+        run: |
+          python scripts/solve_mixed_exact.py --instances ${{ matrix.instance }} ${{ needs.plan.outputs.args }} --jobs 1 --warm results/${{ needs.plan.outputs.warm }} 2>&1 | grep -v HighsMip | tee solve.log
+          mkdir -p out && head -1 results/mixed_exact/exact_runs.csv > out/${{ matrix.instance }}.csv && tail -1 results/mixed_exact/exact_runs.csv >> out/${{ matrix.instance }}.csv
+          (lscpu | grep 'Model name'; cat solve.log) > out/${{ matrix.instance }}.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: exact-${{ matrix.instance }}
+          path: out
+          retention-days: 30
+
+  collect:
+    needs: [plan, solve]
+    if: always() && needs.plan.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: parts }
+      - name: commit to the branch ci-results
+        run: |
+          NAME=${{ needs.plan.outputs.name }}
+          mkdir -p /tmp/out/logs
+          first=1; for f in parts/*/*.csv; do if [ $first = 1 ]; then cat "$f"; first=0; else tail -n +2 "$f"; fi; done > /tmp/out/exact_runs.csv
+          cp parts/*/*.log /tmp/out/logs/ ; cp experiments/exact.json /tmp/out/experiment.json
+          echo "commit ${{ github.sha }}, run ${{ github.run_id }}" > /tmp/out/source.txt
+          cat /tmp/out/exact_runs.csv
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin ci-results && git checkout -B ci-results FETCH_HEAD
+          rm -rf results/$NAME && mkdir -p results && cp -r /tmp/out results/$NAME
+          git add results/$NAME && git commit -q -m "Results of exact runs $NAME (run ${{ github.run_id }})"
+          for k in 1 2 3; do git push origin ci-results && break; git pull -q --rebase origin ci-results; done
