@@ -33,5 +33,6 @@
   ],
   "time_limit": 20000,
   "ng": 8,
-  "warm": "mixed_cpp5"
+  "warm": "mixed_cpp5",
+  "note": "restarted after the repository moved to DigiOpt; the first run was cancelled by the transfer"
 }
