@@ -1,0 +1,7 @@
+{
+  "name": "mixed_exact_long60",
+  "instances": ["A-n48-k7", "A-n53-k7", "A-n54-k7", "A-n55-k9", "A-n60-k9", "A-n61-k9", "B-n50-k7", "B-n50-k8", "B-n51-k7", "B-n52-k7", "B-n56-k7", "B-n57-k7", "B-n57-k9", "E-n51-k5", "P-n50-k10", "P-n50-k7", "P-n50-k8", "P-n51-k10", "P-n55-k10", "P-n55-k15", "P-n55-k7", "P-n55-k8", "P-n60-k10", "P-n60-k15", "CMT1"],
+  "time_limit": 20000,
+  "ng": 8,
+  "warm": "mixed_cpp5"
+}

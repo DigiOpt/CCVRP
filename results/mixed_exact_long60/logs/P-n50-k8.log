@@ -1,0 +1,4 @@
+Model name:                              INTEL(R) XEON(R) PLATINUM 8573C
+1 instances, time limit 20000 s, 1 processes, C++ pricer (ng 8), warm start from /home/runner/work/CCVRP/CCVRP/results/mixed_cpp5
+  P-n50-k8       n= 49  optimal    UB    1203.0000  LB    1203.0000  warm    1203.0000  nodes  191  26.6 s
+catalogue updated: /home/runner/work/CCVRP/CCVRP/data/mixed/instances_mixed.csv

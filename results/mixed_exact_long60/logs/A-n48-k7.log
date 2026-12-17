@@ -1,0 +1,4 @@
+Model name:                              Intel(R) Xeon(R) 6975P-C
+1 instances, time limit 20000 s, 1 processes, C++ pricer (ng 8), warm start from /home/runner/work/CCVRP/CCVRP/results/mixed_cpp5
+  A-n48-k7       n= 47  optimal    UB    2330.5000  LB    2330.5000  warm    2330.5000  nodes  373  98.9 s
+catalogue updated: /home/runner/work/CCVRP/CCVRP/data/mixed/instances_mixed.csv
