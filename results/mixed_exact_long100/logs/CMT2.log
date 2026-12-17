@@ -1,0 +1,4 @@
+Model name:                              AMD EPYC 9V74 80-Core Processor
+1 instances, time limit 20000 s, 1 processes, C++ pricer (ng 8), warm start from /home/runner/work/CCVRP/CCVRP/results/mixed_cpp5
+  CMT2           n= 75  optimal    UB    1927.7407  LB    1927.7407  warm    1927.7407  nodes 11413  7703.3 s
+catalogue updated: /home/runner/work/CCVRP/CCVRP/data/mixed/instances_mixed.csv

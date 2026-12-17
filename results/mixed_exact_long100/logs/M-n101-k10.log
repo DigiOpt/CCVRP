@@ -1,0 +1,4 @@
+Model name:                              AMD EPYC 9V45 96-Core Processor
+1 instances, time limit 20000 s, 1 processes, C++ pricer (ng 8), warm start from /home/runner/work/CCVRP/CCVRP/results/mixed_cpp5
+  M-n101-k10     n=100  time limit UB    2768.0000  LB    2748.4543  warm    2768.0000  nodes 5277  20000.0 s
+catalogue updated: /home/runner/work/CCVRP/CCVRP/data/mixed/instances_mixed.csv

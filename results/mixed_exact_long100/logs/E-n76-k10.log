@@ -1,0 +1,4 @@
+Model name:                              AMD EPYC 7763 64-Core Processor
+1 instances, time limit 20000 s, 1 processes, C++ pricer (ng 8), warm start from /home/runner/work/CCVRP/CCVRP/results/mixed_cpp5
+  E-n76-k10      n= 75  optimal    UB    1902.0000  LB    1902.0000  warm    1902.0000  nodes 8101  6362.1 s
+catalogue updated: /home/runner/work/CCVRP/CCVRP/data/mixed/instances_mixed.csv
