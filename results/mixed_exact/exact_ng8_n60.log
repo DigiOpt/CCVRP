@@ -1,0 +1,32 @@
+30 instances, time limit 600 s, 3 processes, C++ pricer (ng 8), warm start from C:\Users\michele.cedolin\OneDrive - Al-Arabia Educational Enterprises Company\Desktop\CCVRP\results\mixed_cpp5
+  A-n48-k7       n= 47  optimal    UB    2330.5000  LB    2330.5000  warm    2330.5000  nodes  373  153.6 s
+  A-n53-k7       n= 52  optimal    UB    2348.5000  LB    2348.5000  warm    2348.5000  nodes  593  336.0 s
+  A-n54-k7       n= 53  time limit UB    2623.5000  LB    2619.6366  warm    2623.5000  nodes  813  600.1 s
+  A-n55-k9       n= 54  optimal    UB    1955.5000  LB    1955.5000  warm    1955.5000  nodes  303  61.3 s
+  A-n60-k9       n= 59  time limit UB    2588.0000  LB    2579.5000  warm    2588.0000  nodes 1529  600.1 s
+  A-n61-k9       n= 60  optimal    UB    2132.5000  LB    2132.5000  warm    2132.5000  nodes  339  165.4 s
+  B-n39-k5       n= 38  time limit UB    1374.0000  LB    1352.9032  warm    1374.0000  nodes 1687  600.0 s
+  B-n43-k6       n= 42  optimal    UB    1575.0000  LB    1575.0000  warm    1575.0000  nodes 2207  462.2 s
+  B-n50-k7       n= 49  time limit UB    1673.5000  LB    1658.1667  warm    1673.5000  nodes 1233  600.0 s
+  B-n50-k8       n= 49  optimal    UB    2179.0000  LB    2179.0000  warm    2179.0000  nodes   13  30.5 s
+  B-n51-k7       n= 50  optimal    UB    2473.0000  LB    2473.0000  warm    2473.0000  nodes  819  448.9 s
+  B-n52-k7       n= 51  time limit UB    1819.5000  LB    1789.2500  warm    1819.5000  nodes  887  600.0 s
+  B-n56-k7       n= 55  time limit UB    1654.5000  LB    1653.2500  warm    1654.5000  nodes  431  600.0 s
+  B-n57-k7       n= 56  time limit UB    2880.0000  LB    2869.4333  warm    2880.0000  nodes   86  600.0 s
+  B-n57-k9       n= 56  optimal    UB    3421.0000  LB    3421.0000  warm    3421.0000  nodes 1507  542.4 s
+  E-n30-k3       n= 29  time limit UB    1526.5000  LB    1488.0000  warm    1526.5000  nodes  257  600.1 s
+  E-n51-k5       n= 50  time limit UB    1854.5000  LB    1851.5000  warm    1854.5000  nodes   67  600.0 s
+  F-n45-k4       n= 44  time limit UB    1706.5000  LB    1678.8580  warm    1706.5000  nodes   28  600.0 s
+  P-n45-k5       n= 44  time limit UB    1603.0000  LB    1597.1253  warm    1603.0000  nodes  393  600.0 s
+  P-n50-k10      n= 49  optimal    UB    1054.0000  LB    1054.0000  warm    1054.0000  nodes  165  12.2 s
+  P-n50-k7       n= 49  optimal    UB    1290.0000  LB    1290.0000  warm    1290.0000  nodes 1557  380.9 s
+  P-n50-k8       n= 49  optimal    UB    1203.0000  LB    1203.0000  warm    1203.0000  nodes  191  27.9 s
+  P-n51-k10      n= 50  optimal    UB    1136.0000  LB    1136.0000  warm    1136.0000  nodes  375  36.3 s
+  P-n55-k10      n= 54  optimal    UB    1173.5000  LB    1173.5000  warm    1173.5000  nodes   75  9.8 s
+  P-n55-k15      n= 54  optimal    UB    1052.5000  LB    1052.5000  warm    1052.5000  nodes  623  19.8 s
+  P-n55-k7       n= 54  time limit UB    1461.0000  LB    1455.5904  warm    1461.0000  nodes  989  600.0 s
+  P-n55-k8       n= 54  optimal    UB    1269.5000  LB    1269.5000  warm    1269.5000  nodes  603  179.8 s
+  P-n60-k10      n= 59  optimal    UB    1381.0000  LB    1381.0000  warm    1381.0000  nodes  795  122.4 s
+  P-n60-k15      n= 59  optimal    UB    1183.0000  LB    1183.0000  warm    1183.0000  nodes  105  6.0 s
+  CMT1           n= 50  time limit UB    1878.6634  LB    1866.8702  warm    1878.6634  nodes   50  600.0 s
+catalogue updated: C:\Users\michele.cedolin\OneDrive - Al-Arabia Educational Enterprises Company\Desktop\CCVRP\data\mixed\instances_mixed.csv
